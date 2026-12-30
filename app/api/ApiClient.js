@@ -59,6 +59,13 @@ export const apiFetch = async (endpoint, options = {}) => {
           }
         }
       } catch (error) {
+        // Losing the connection here must not log the person out.
+        if (
+          options.signal?.aborted ||
+          /network request failed/i.test(error?.message ?? '')
+        ) {
+          throw error;
+        }
         console.error('Error during token refresh:', error);
       }
 

@@ -21,6 +21,8 @@ import {
 import { dashboardApi, DashboardGraph } from '../api/DashboardApi';
 import { monthlyGetById, monthlybudgetDashboard } from '../api/MontlyApi';
 import { profileData, handleDataUpdate } from '../api/Profile';
+import { fetchAllPages } from '../helpers/lists';
+import { learnAccount } from '../offline/outbox';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -33,6 +35,16 @@ const readJson = async response => {
     throw new Error(data?.Message || `Request failed (${response.status})`);
   }
   return data;
+};
+
+/**
+ * Rows of a paged list: one page when `page` is given, otherwise all of them.
+ * request(page, pageSize) is the API call.
+ */
+const readRows = (request, page, pageSize) => {
+  const readPage = async (...args) =>
+    (await readJson(await request(...args)))?.obj?.data ?? [];
+  return page ? readPage(page, pageSize) : fetchAllPages(readPage);
 };
 
 /** 'Self Expense' -> 1, anything else (Business) -> 2. */
@@ -170,12 +182,12 @@ export const useExpenses = ({ expenseType, paymentMethodId, page, pageSize }) =>
       page,
       pageSize,
     }),
-    queryFn: async () => {
-      const data = await readJson(
-        await GetExpenses(expenseType, paymentMethodId, page, pageSize),
-      );
-      return data?.obj?.data ?? [];
-    },
+    queryFn: () =>
+      readRows(
+        (...args) => GetExpenses(expenseType, paymentMethodId, ...args),
+        page,
+        pageSize,
+      ),
   });
 
 export const useExpenseDashboard = (moduleId, period) =>
@@ -204,12 +216,12 @@ export const useExpenseById = id =>
 export const useOutgoingPayments = ({ paymentMode, page, pageSize }) =>
   useQuery({
     queryKey: queryKeys.outgoing({ paymentMode, page, pageSize }),
-    queryFn: async () => {
-      const data = await readJson(
-        await GetOutgoingPayments(paymentMode, page, pageSize),
-      );
-      return data?.obj?.data ?? [];
-    },
+    queryFn: () =>
+      readRows(
+        (...args) => GetOutgoingPayments(paymentMode, ...args),
+        page,
+        pageSize,
+      ),
   });
 
 export const useOutgoingPaymentById = id =>
@@ -225,12 +237,12 @@ export const useOutgoingPaymentById = id =>
 export const useIncomingPayments = ({ paymentMode, page, pageSize }) =>
   useQuery({
     queryKey: queryKeys.incoming({ paymentMode, page, pageSize }),
-    queryFn: async () => {
-      const data = await readJson(
-        await GetIngoingPayments(paymentMode, page, pageSize),
-      );
-      return data?.obj?.data ?? [];
-    },
+    queryFn: () =>
+      readRows(
+        (...args) => GetIngoingPayments(paymentMode, ...args),
+        page,
+        pageSize,
+      ),
   });
 
 export const useIncomingPaymentById = id =>
@@ -311,6 +323,7 @@ export const useProfile = () =>
       const accessToken = await AsyncStorage.getItem('accessToken');
       const list = await readJson(await profileData());
       const user = list?.obj?.data?.[0] ?? null;
+      learnAccount(user?.UserId).catch(() => {});
       let details = null;
       if (user?.UserId) {
         const detail = await readJson(await handleDataUpdate(user.UserId));

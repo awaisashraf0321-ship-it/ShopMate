@@ -1,5 +1,9 @@
 import { View } from 'react-native';
-import React from 'react';
+import React, { useMemo } from 'react';
+import { updateProfile } from '../../api/Profile';
+import { planVsActual } from '../../helpers/budget';
+import { salaryUpdateBody } from '../../helpers/salary';
+import { getRememberedPhone } from '../../helpers/session';
 import Toast from 'react-native-toast-message';
 import { friendlyError, serverMessage } from '../../helpers/session';
 import Design from '../Montly Budget/design';
@@ -11,6 +15,9 @@ import { useRef } from 'react';
 import { budget } from '../../api/MontlyApi';
 import ErrorModal from '../../components/ErrorModal';
 import {
+  queryKeys,
+  useExpenses,
+  useProfile,
   useMonthlyBudgetSummary,
   usePullToRefresh,
   useRefreshOnFocus,
@@ -66,12 +73,13 @@ const MonthlyBudgetScreen = ({ navigation }) => {
       const data = await response.json();
       console.log('Monthly Api Budget response', data);
       if (response.ok) {
-        Toast.show({ type: 'success', text1: t('expense.saved') });
+        Toast.show({ type: 'success', text1: t('budget.added') });
+        setExepnseAmount('');
         await Promise.all([refetch(), refetchSummary()]);
       } else {
         Toast.show({
           type: 'error',
-          text1: t('expense.notSaved'),
+          text1: t('budget.notAdded'),
           text2: serverMessage(data) || t('common.tryAgain'),
         });
       }
@@ -79,7 +87,7 @@ const MonthlyBudgetScreen = ({ navigation }) => {
       console.log('get api error', error);
       Toast.show({
         type: 'error',
-        text1: t('expense.notSaved'),
+        text1: t('budget.notAdded'),
         text2: friendlyError(error),
       });
     } finally {
@@ -112,7 +120,75 @@ const MonthlyBudgetScreen = ({ navigation }) => {
   useRefreshOnFocus(refetch);
   useRefreshOnFocus(refetchSummary);
 
+  // What was really spent this month (personal expenses), to compare
+  // against the plan.
+  const { data: expenses = [], refetch: refetchExpenses } = useExpenses({
+    expenseType: 1,
+    paymentMethodId: '',
+    page: 1,
+    pageSize: 1000,
+  });
+  useRefreshOnFocus(refetchExpenses);
+  const planResult = useMemo(
+    () =>
+      planVsActual({
+        plans: getMonthlyBudget,
+        expenses,
+        categories,
+        month,
+        year,
+      }),
+    [getMonthlyBudget, expenses, categories, month, year],
+  );
+
+  // Monthly income ("salary"): nothing else in the app can set it.
+  const { data: profile } = useProfile();
+  const [savingIncome, setSavingIncome] = useState(false);
+
   const queryClient = useQueryClient();
+
+  const saveIncome = async amount => {
+    setSavingIncome(true);
+    try {
+      const body = salaryUpdateBody({
+        user: profile?.user,
+        details: profile?.details,
+        rememberedPhone: await getRememberedPhone(),
+        salary: amount,
+      });
+      if (!body || !profile?.user?.UserId) {
+        Toast.show({
+          type: 'error',
+          text1: t('salary.notSaved'),
+          text2: t('common.tryAgain'),
+        });
+        return false;
+      }
+      const response = await updateProfile(profile.user.UserId, body);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        Toast.show({
+          type: 'error',
+          text1: t('salary.notSaved'),
+          text2: serverMessage(data) || t('common.tryAgain'),
+        });
+        return false;
+      }
+      Toast.show({ type: 'success', text1: t('salary.saved') });
+      await refetchSummary();
+      queryClient.invalidateQueries({ queryKey: queryKeys.profile });
+      return true;
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: t('salary.notSaved'),
+        text2: friendlyError(error),
+      });
+      return false;
+    } finally {
+      setSavingIncome(false);
+    }
+  };
   const deleteBudget = useMutation({
     mutationFn: id => budgetDelete(id),
     onMutate: async id => {
@@ -247,6 +323,10 @@ const MonthlyBudgetScreen = ({ navigation }) => {
         errorMessage={errorMessage}
       />
       <Design
+        planResult={planResult}
+        income={monthlyDashboard?.MonthlySalary}
+        onSaveIncome={saveIncome}
+        savingIncome={savingIncome}
         navigation={navigation}
         amount={amount}
         setAmount={setAmount}

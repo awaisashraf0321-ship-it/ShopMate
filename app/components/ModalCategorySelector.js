@@ -13,7 +13,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import sizeHelper from '../helpers/sizeHelper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../theme';
-import { t } from '../i18n';
+import { categoryLabel, t } from '../i18n';
 
 const ModalCategorySelector = ({
   categories = [],
@@ -159,7 +159,9 @@ const ModalCategorySelector = ({
                       />
                     </View>
 
-                    <Text style={styles.categoryName}>{item.Name}</Text>
+                    <Text style={styles.categoryName}>
+                      {categoryLabel(item.Name)}
+                    </Text>
 
                     <View
                       style={[

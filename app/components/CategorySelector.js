@@ -4,7 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../theme';
 import { AppText, FormField } from '../ui';
-import { t } from '../i18n';
+import { categoryLabel, t } from '../i18n';
 
 const { colors, spacing, radius, sizes, shadows } = theme;
 
@@ -30,11 +30,13 @@ const CategorySelector = ({
   visible,
   setVisible,
   compact = false,
+  inline = false,
 }) => {
   const insets = useSafeAreaInsets();
   // The compact field sits under its own "Category" label, so keep it short.
   const placeholderText =
-    placeholder ?? (compact ? 'Select' : 'Select a Category');
+    placeholder ??
+    (compact ? t('category.selectShort') : t('category.selectLong'));
   const styleFor = name =>
     (typeof selectedIcon === 'function' && selectedIcon(name)) || DEFAULT_STYLE;
 
@@ -70,7 +72,7 @@ const CategorySelector = ({
         numberOfLines={1}
         style={styles.fieldText}
       >
-        {selected?.Name || placeholderText}
+        {selected ? categoryLabel(selected.Name) : placeholderText}
       </AppText>
       <Icon
         name="keyboard-arrow-down"
@@ -156,7 +158,7 @@ const CategorySelector = ({
                   onPress={() => handleSelect(item.Id)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={item.Name}
+                  accessibilityLabel={categoryLabel(item.Name)}
                 >
                   <View
                     style={[
@@ -177,7 +179,7 @@ const CategorySelector = ({
                     numberOfLines={1}
                     style={styles.flex}
                   >
-                    {item.Name}
+                    {categoryLabel(item.Name)}
                   </AppText>
                   <View style={[styles.rowEnd, isSelected && styles.rowEndOn]}>
                     <Icon
@@ -194,6 +196,65 @@ const CategorySelector = ({
       </View>
     </Modal>
   );
+
+  // Big tiles right on the form: every choice visible, one tap, no sheet.
+  if (inline) {
+    return (
+      <FormField label={title} style={styles.formField}>
+        <View style={styles.grid} accessibilityRole="radiogroup">
+          {categories.map(item => {
+            const isSelected = category === item.Id;
+            const look = styleFor(item.Name);
+            return (
+              <Pressable
+                key={item.Id}
+                onPress={() => setCategory(item.Id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={categoryLabel(item.Name)}
+                style={({ pressed }) => [
+                  styles.tile,
+                  isSelected && styles.tileSelected,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.tileIcon,
+                    { backgroundColor: look.color || colors.primarySoft },
+                  ]}
+                >
+                  <Icon
+                    name={look.icon}
+                    size={sizes.icon.lg}
+                    color={look.iconColor}
+                  />
+                </View>
+                <AppText
+                  variant="label"
+                  align="center"
+                  numberOfLines={2}
+                  color={isSelected ? 'primary' : 'textPrimary'}
+                >
+                  {categoryLabel(item.Name)}
+                </AppText>
+                {isSelected ? (
+                  <View style={styles.tileCheck}>
+                    <Icon name="check" size={12} color={colors.onPrimary} />
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        {categories.length === 0 ? (
+          <AppText color="textSecondary" style={styles.empty}>
+            {t('category.none')}
+          </AppText>
+        ) : null}
+      </FormField>
+    );
+  }
 
   if (compact) {
     return (
@@ -316,5 +377,44 @@ const styles = StyleSheet.create({
   },
   rowEndOn: {
     backgroundColor: colors.primary,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  tile: {
+    width: '31%',
+    minHeight: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    padding: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  tileSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  tileIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileCheck: {
+    position: 'absolute',
+    top: spacing.xs,
+    right: spacing.xs,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

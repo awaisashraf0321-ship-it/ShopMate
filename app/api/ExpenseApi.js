@@ -1,17 +1,18 @@
 import { apiFetch } from '../api/ApiClient';
 import { API_END_POINTS } from '../api/apiEndPoints';
+import { withSavedCopy } from '../offline/savedCopy';
 
-export const GetCategories = async moduleId => {
-  const response = await apiFetch(
-    API_END_POINTS.LOOKUP_EXPENSE_CATEGORIES.replace('{moduleId}', moduleId),
-    {
-      method: 'GET',
-    },
-  );
-  const data = await response.json();
-  console.log('Categories Api response', data);
-  return data.obj;
-};
+export const GetCategories = moduleId =>
+  withSavedCopy(`categories:${moduleId}`, async () => {
+    const response = await apiFetch(
+      API_END_POINTS.LOOKUP_EXPENSE_CATEGORIES.replace('{moduleId}', moduleId),
+      {
+        method: 'GET',
+      },
+    );
+    const data = await response.json();
+    return data.obj;
+  });
 
 export const ExpensesPost = async value => {
   const response = await apiFetch(API_END_POINTS.POST_EXPENSES, {

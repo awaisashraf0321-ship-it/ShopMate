@@ -55,6 +55,7 @@ const Design = ({
         <Loader visible={Loading} />
         {Get && (
           <ExpenseDetail
+            onEdit={() => navigation.navigate('SelfExpense', { edit: Get })}
             Date={Get.ExpenseDate}
             selectedIcon={selectedIcon}
             expenseType={Get.ExpenseType}

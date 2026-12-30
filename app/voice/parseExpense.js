@@ -10,7 +10,11 @@
  * form before saving. Fields it can't work out are null and listed in
  * `missing`. It is the only place that knows about phrasing, so a
  * server-side AI parser can replace it later behind the same shape.
+ *
+ * Urdu, in Urdu script or Roman letters, is first turned into these English
+ * words by understandUrdu(); see urdu.js.
  */
+import { understandUrdu } from './urdu';
 
 // ---------------------------------------------------------------- numbers
 
@@ -643,7 +647,8 @@ export function parseExpense(
   transcript,
   { categories = [], today = new Date() } = {},
 ) {
-  const text = normalizeNumbers(String(transcript || '').trim());
+  const { english, own } = understandUrdu(transcript);
+  const text = normalizeNumbers(english);
 
   const date = findDate(text, today);
   // Look for the amount with the date phrase blanked out so "5th" etc.
@@ -666,7 +671,7 @@ export function parseExpense(
     payment?.match,
     amount ? text.slice(amount.start, amount.end) : null,
   ];
-  const note = buildNote(text, used);
+  const note = buildNote(normalizeNumbers(own), used);
 
   const result = {
     transcript: String(transcript || '').trim(),

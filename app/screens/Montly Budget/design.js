@@ -26,10 +26,16 @@ import EditExpenseModal from '../../components/EditExpenseModal';
 import UpdateSalaryModal from '../../components/UpdateSalaryModal';
 import { EmptyState } from '../../ui';
 import BudgetOverviewCard from '../../components/BudgetOverviewCard';
+import IncomeCard from '../../components/IncomeCard';
+import PlanVsActual from '../../components/PlanVsActual';
 import { theme, categoryStyle } from '../../theme';
-import { t } from '../../i18n';
+import { categoryLabel, t } from '../../i18n';
 
 const Design = ({
+  planResult,
+  income,
+  onSaveIncome,
+  savingIncome,
   navigation,
   amount,
   setAmount,
@@ -111,6 +117,18 @@ const Design = ({
           {/* Full-screen spinner only on first load or while saving;
               background refreshes keep the list on screen. */}
           <Loader visible={listLoading || loader} />
+          <View
+            style={{
+              marginHorizontal: theme.spacing.lg,
+              marginTop: theme.spacing.md,
+            }}
+          >
+            <IncomeCard
+              income={income}
+              onSave={onSaveIncome}
+              saving={savingIncome}
+            />
+          </View>
           <BudgetOverviewCard
             summary={monthlyDashboard}
             formatAmount={formatAmount}
@@ -220,10 +238,13 @@ const Design = ({
                 amount={amount}
                 onPress={handleMonthly}
                 compact={true}
-                title={t('expense.save')}
+                title={t('budget.addToPlan')}
               />
             </View>
 
+            <View style={{ marginTop: theme.spacing.lg }}>
+              <PlanVsActual result={planResult} income={income} />
+            </View>
             <View style={styles.expensesCon}>
               <Text style={styles.expenseText}>{t('budget.history')}</Text>
               <View style={styles.paymentCon}>
@@ -237,7 +258,7 @@ const Design = ({
                     <React.Fragment key={item.Id}>
                       <PaymentCard
                         id={item.Id}
-                        sentTo={item.expenceCategory}
+                        sentTo={categoryLabel(item.expenceCategory)}
                         amount={item.Amount}
                         editModalVisible={editModalVisible}
                         setEditModalVisible={setEditModalVisible}

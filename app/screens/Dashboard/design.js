@@ -8,6 +8,7 @@ import {
 import React, { useState } from 'react';
 import Header from '../../components/Header';
 import DashboardCard from '../../components/DashboardCard';
+import WaitingEntries from '../../components/WaitingEntries';
 import QuickActions from '../../components/QuickActions';
 import sizeHelper from '../../helpers/sizeHelper';
 import ExpenseOverview from '../../components/ExpenseOverview';
@@ -80,6 +81,7 @@ const Design = ({
           formatDate={formatDate}
         />
         <View style={styles.quickActionsWrapper}>
+          <WaitingEntries />
           <QuickActions navigation={navigation} />
         </View>
         <View style={styles.expense}>

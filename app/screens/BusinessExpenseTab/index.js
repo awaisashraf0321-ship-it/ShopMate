@@ -14,6 +14,8 @@ import {
   usePullToRefresh,
   useRefreshOnFocus,
 } from '../../hooks/queries';
+import { matchesSearch } from '../../helpers/lists';
+import { useGrowingList } from '../../hooks/useGrowingList';
 
 const OutgoingPaymentsScreen = ({ navigation }) => {
   const [deleteModal, SetDeleteModal] = useState(false);
@@ -22,15 +24,11 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('All');
   const [selectedPeriod, setSelectedPeriod] = useState('Today');
   const [PaymentMode, setPaymentMode] = useState(0);
-  const [Page, setPage] = useState(1);
-  const [PageSize, setPageSize] = useState(10);
   const [visible, setVisible] = useState(false);
 
   const { selectedModule } = useModule();
   const listParams = {
     paymentMode: PaymentMode,
-    page: Page,
-    pageSize: PageSize,
   };
 
   const {
@@ -85,9 +83,7 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
   let mySearch = [];
   for (let i = 0; i < payment.length; i++) {
     if (
-      payment[i].SentTo.trim()
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()) &&
+      matchesSearch(search, payment[i].SentTo) &&
       (activeTab === 'All' || activeTab === payment[i].Paymentmode)
     ) {
       mySearch.push(payment[i]);
@@ -143,11 +139,15 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
       });
     }
   }
-  console.log('grouped pytments', groupedPayments);
   let groupedTotal = 0;
   for (let i = 0; i < groupedPayments.length; i++) {
     groupedTotal += Number(groupedPayments[i].Amount);
   }
+  const { visibleGroups, onScroll } = useGrowingList(
+    groupedPayments,
+    `${search}|${activeTab}`,
+  );
+
   return (
     <View style={screenFill}>
       <Design
@@ -168,7 +168,8 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
         formatDate={formatDate}
         search={search}
         setSearch={setSearch}
-        groupedPayments={groupedPayments}
+        groupedPayments={visibleGroups}
+        onScroll={onScroll}
         groupedTotal={groupedTotal}
         activeTab={activeTab}
         setActiveTab={setActiveTab}

@@ -57,6 +57,7 @@ const Design = ({
         <Loader visible={loading} />
         {getPayments && (
           <OutgoingDetails
+            onEdit={() => navigation.navigate('Loan', { edit: getPayments })}
             id={getPayments.Id}
             name={'Sent To'}
             sentTo={getPayments.SentTo}

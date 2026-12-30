@@ -3,10 +3,17 @@ import { StyleSheet, Text, View, Keyboard } from 'react-native';
 import React from 'react';
 import Design from './design';
 import { useState } from 'react';
-import { IngoingPayments } from '../../api/IngoingPayments';
 import Toast from 'react-native-toast-message';
 import { GOT, missingPaymentField } from '../../helpers/moneyWords';
-import { friendlyError, serverMessage } from '../../helpers/session';
+import { useSaveEntry } from '../../hooks/useSaveEntry';
+import { localDate } from '../../offline/send';
+import {
+  dateOf,
+  idFrom,
+  moduleOf,
+  noteOf,
+  paymentModeOf,
+} from '../../helpers/editEntry';
 import ErrorModal from '../../components/ErrorModal';
 import { useModule } from '../../components/ModuleContext';
 import { GetLookups } from '../../api/IngoingPayments';
@@ -19,18 +26,27 @@ import { useRef } from 'react';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { t } from '../../i18n';
 const InComingScreen = ({ navigation, route }) => {
-  const [amount, setAmount] = useState('');
+  // Opened from a saved entry's Edit button.
+  const editing = route?.params?.edit;
+  const [amount, setAmount] = useState(
+    editing ? String(Number(editing.Amount) || '') : '',
+  );
   const [category, setCategory] = useState('');
   // Opened from a customer's page: that customer is already chosen.
   const fromCustomer = route?.params?.customerId != null;
-  const [sentTo, setSentTo] = useState(route?.params?.customerName ?? '');
+  const [sentTo, setSentTo] = useState(
+    route?.params?.customerName ?? editing?.ReceivedFrom ?? '',
+  );
   // Most payments are cash, so start there.
-  const [paymentMode, setPaymentMode] = useState(1);
-  const [note, setNote] = useState('');
+  const [paymentMode, setPaymentMode] = useState(
+    editing ? paymentModeOf(editing) : 1,
+  );
+  const [note, setNote] = useState(editing ? noteOf(editing) : '');
   const [showDate, setShowDate] = useState(false);
   const [showTime, setShowTime] = useState(false);
-  const [date, setDate] = useState(new Date());
-  const [Loading, setLoading] = useState(false);
+  const [date, setDate] = useState(() =>
+    editing ? dateOf(editing) : new Date(),
+  );
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeModal, setActiveModal] = useState(false);
@@ -48,79 +64,62 @@ const InComingScreen = ({ navigation, route }) => {
 
   const { selectedModule } = useModule();
   const moduleId = selectedModule === 'Self Expense' ? 1 : 2;
+  const { save, saving } = useSaveEntry({ kind: 'got', editing });
   const handleIncomingPayments = async () => {
-    const missing = missingPaymentField({ amount, party: sentTo, words: GOT });
+    const missing = missingPaymentField({
+      amount,
+      party: selectedCustomerId1 == null ? '' : sentTo,
+      words: GOT,
+    });
     if (missing) {
       Toast.show({ type: 'error', text1: missing });
       return;
     }
-    try {
-      setLoading(true);
-      const myIncomingPayments = {
+    const done = await save({
+      body: {
         customerId: selectedCustomerId1,
-        ReceivedFrom: sentTo,
-        ReceiptDate: date.toISOString().split('T')[0],
-        Amount: Number(amount),
+        receivedFrom: sentTo,
+        receiptDate: localDate(date),
+        amount: Number(amount),
         image: base64Image2 || '',
-        moduleId: moduleId,
-        PaymentMode: Number(paymentMode),
-        Description: note,
-      };
-      const response = await IngoingPayments(myIncomingPayments);
-      const data = await response.json();
-      console.log('IngoingPayments response', data);
-      if (response.ok && data.Status === 201) {
-        Toast.show({
-          type: 'success',
-          text1: GOT.saved({
-            amount: Number(amount).toLocaleString(),
-            name: sentTo,
-          }),
-        });
-        if (fromCustomer) {
-          navigation.goBack();
-        } else {
-          navigation.navigate('MainTabs', {
-            screen: 'DashboardTab',
-          });
-        }
-      } else {
-        Toast.show({
-          type: 'error',
-          text1: t('money.notSaved'),
-          text2: serverMessage(data) || t('common.tryAgain'),
-        });
-      }
-    } catch (error) {
-      console.log('Ingoing Payment Error:', error.message);
-      Toast.show({
-        type: 'error',
-        text1: t('money.notSaved'),
-        text2: friendlyError(error),
-      });
-    } finally {
-      setLoading(false);
+        paymentMode: Number(paymentMode),
+        moduleId: editing ? moduleOf(editing, moduleId) : moduleId,
+        description: note,
+      },
+      party: sentTo,
+      savedText: GOT.saved({
+        amount: Number(amount).toLocaleString(),
+        name: sentTo,
+      }),
+      notSavedText: t('money.notSaved'),
+    });
+    if (!done) return;
+    if (editing) {
+      navigation.pop(2); // past the old entry's page, which is gone now
+    } else if (fromCustomer) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'DashboardTab' });
     }
   };
-
   const handleAmountChange = value => {
     const cleanedValue = value.replace(/[^0-9]/g, '');
     const parts = cleanedValue.split('.');
     if (parts[0].length > 7) return;
     setAmount(cleanedValue);
   };
-  const {
-    data: getNames1,
-    isLoading: getLoading,
-    refetch,
-    isError: getError,
-  } = useQuery({
+  const { data: getNames1, refetch } = useQuery({
     queryKey: ['getmyLookups'],
     queryFn: () => GetLookups(),
   });
-  console.log('myLookups data', getNames1);
-  console.log('loading data', getLoading);
-  console.log('myLookups error', getError);
+
+  // Editing: find the customer again, by id or else by name.
+  useEffect(() => {
+    if (!editing || selectedCustomerId1 != null) return;
+    const id = idFrom(getNames1, editing.CustomerId, editing.ReceivedFrom);
+    if (id != null) setSelectedCustomerId1(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getNames1]);
   const queryClient = useQueryClient();
 
   const deleteCustomer = useMutation({
@@ -237,8 +236,8 @@ const InComingScreen = ({ navigation, route }) => {
         setAmount={setAmount}
         category={category}
         setCategory={setCategory}
-        Loading={Loading}
-        setLoading={setLoading}
+        formTitle={editing ? t('edit.title') : undefined}
+        Loading={saving}
         handleIncomingPayments={handleIncomingPayments}
         handleAmountChange={handleAmountChange}
         activeModal={activeModal}

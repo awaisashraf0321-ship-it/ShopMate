@@ -14,6 +14,8 @@ import {
   usePullToRefresh,
   useRefreshOnFocus,
 } from '../../hooks/queries';
+import { matchesSearch } from '../../helpers/lists';
+import { useGrowingList } from '../../hooks/useGrowingList';
 
 const IngoingTab = ({ navigation }) => {
   const [deleteModal, SetDeleteModal] = useState(false);
@@ -22,15 +24,11 @@ const IngoingTab = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('All');
   const [selectedPeriod, setSelectedPeriod] = useState('Today');
   const [PaymentMode, setPaymentMode] = useState(0);
-  const [Page, setPage] = useState(1);
-  const [PageSize, setPageSize] = useState(10);
   const [visible, setVisible] = useState(false);
 
   const { selectedModule } = useModule();
   const listParams = {
     paymentMode: PaymentMode,
-    page: Page,
-    pageSize: PageSize,
   };
 
   const {
@@ -84,9 +82,7 @@ const IngoingTab = ({ navigation }) => {
   let mySearch = [];
   for (let i = 0; i < payment.length; i++) {
     if (
-      payment[i].ReceivedFrom.trim()
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()) &&
+      matchesSearch(search, payment[i].ReceivedFrom) &&
       (activeTab === 'All' || activeTab === payment[i].Paymentmode)
     ) {
       mySearch.push(payment[i]);
@@ -143,6 +139,11 @@ const IngoingTab = ({ navigation }) => {
     }
   }
 
+  const { visibleGroups, onScroll } = useGrowingList(
+    groupedPayments,
+    `${search}|${activeTab}`,
+  );
+
   return (
     <View style={screenFill}>
       <Design
@@ -161,7 +162,8 @@ const IngoingTab = ({ navigation }) => {
         setSelectedPaymentId={setSelectedPaymentId}
         handleDelete={handleDelete}
         formatDate={formatDate}
-        groupedPayments={groupedPayments}
+        groupedPayments={visibleGroups}
+        onScroll={onScroll}
         search={search}
         setSearch={setSearch}
         activeTab={activeTab}
@@ -174,7 +176,6 @@ const IngoingTab = ({ navigation }) => {
         setPaymentMethodId={setPaymentMode}
         methods={methods}
         Ingoingdashboard={Ingoingdashboard}
-        Page={Page}
       />
     </View>
   );

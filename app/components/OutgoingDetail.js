@@ -10,6 +10,7 @@ import { t } from '../i18n';
 const OutgoingDetails = ({
   Description,
   onPress,
+  onEdit,
   module,
   amount,
   reciptDate,
@@ -40,6 +41,7 @@ const OutgoingDetails = ({
       }
       description={Description}
       onDelete={onPress}
+      onEdit={onEdit}
     />
   );
 };

@@ -1,8 +1,16 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../theme';
+import { typography } from '../theme/typography';
 import FormField from './FormField';
+
+// iOS sizes single-line inputs best without a line height. Android must always
+// get a real one: both `lineHeight: undefined` and removing the key reach it as
+// 0, which draws the typed text 0px tall (invisible).
+const { lineHeight, ...bodyFont } = typography.body;
+const inputFont = () =>
+  Platform.OS === 'android' ? { ...bodyFont, lineHeight } : bodyFont;
 
 /**
  * The app's one text input: optional label, leading icon, error message,
@@ -34,7 +42,7 @@ export default function TextField({
   style,
   ...rest
 }) {
-  const { colors, spacing, radius, typography, sizes } = useTheme();
+  const { colors, spacing, radius, sizes } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
 
@@ -71,11 +79,7 @@ export default function TextField({
           />
         ) : null}
         <TextInput
-          style={[
-            styles.input,
-            typography.body,
-            { color: colors.textPrimary, lineHeight: undefined },
-          ]}
+          style={[styles.input, inputFont(), { color: colors.textPrimary }]}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -127,6 +131,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minHeight: 48, // the text area can never collapse
     paddingVertical: 12,
   },
 });

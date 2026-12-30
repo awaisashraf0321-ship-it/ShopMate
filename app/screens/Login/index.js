@@ -6,6 +6,7 @@ import {
   PHONE_LENGTH,
   PIN_LENGTH,
   isValidPhone,
+  loginFields,
   normalizePhone,
   phoneProblem,
 } from '../../helpers/phoneAccount';
@@ -20,7 +21,7 @@ import {
 import { t } from '../../i18n';
 
 const LoginScreen = ({ navigation, route }) => {
-  // 'phone' = mobile number + PIN (default); 'password' = old username login
+  // 'phone' = mobile number + PIN (default); 'password' = number + password
   const [mode, setMode] = useState('phone');
   const [phoneStep, setPhoneStep] = useState('number'); // 'number' | 'pin'
   const [phone, setPhone] = useState('');
@@ -29,7 +30,7 @@ const LoginScreen = ({ navigation, route }) => {
   const [wrongCount, setWrongCount] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  // Old username + password login
+  // Accounts that still have a password: mobile number + password
   const [username, setUsername] = useState('');
   const [rememberPassword, setRememberPassword] = useState(false);
   const [errorModal, setErrorModal] = useState(false);
@@ -57,8 +58,9 @@ const LoginScreen = ({ navigation, route }) => {
   useEffect(() => {
     AsyncStorage.getItem('rememberedUsername')
       .then(saved => {
-        if (saved) {
-          setUsername(saved);
+        // Older versions saved a username here; only numbers can log in now.
+        if (isValidPhone(normalizePhone(saved))) {
+          setUsername(normalizePhone(saved));
           setRememberPassword(true);
         }
       })
@@ -132,23 +134,24 @@ const LoginScreen = ({ navigation, route }) => {
   const handlePasswordLogin = async values => {
     setLoading(true);
     try {
-      const result = await logIn({
-        username: values.username.trim(),
-        password: values.password,
-      });
+      const number = normalizePhone(values.username);
+      const result = await logIn(
+        loginFields({ phone: number, secret: values.password }),
+      );
       if (result.ok) {
         await setLoginMethod('password');
         if (rememberPassword) {
-          await AsyncStorage.setItem(
-            'rememberedUsername',
-            values.username.trim(),
-          );
+          await AsyncStorage.setItem('rememberedUsername', number);
         } else {
           await AsyncStorage.removeItem('rememberedUsername');
         }
         goToApp(navigation);
       } else {
-        setErrorMessage(result.message || t('login.wrongPassword'));
+        setErrorMessage(
+          result.status === 401 || !result.message
+            ? t('login.wrongPassword')
+            : result.message,
+        );
         setErrorModal(true);
       }
     } catch (e) {

@@ -13,6 +13,9 @@ import {
   usePullToRefresh,
   useRefreshOnFocus,
 } from '../../hooks/queries';
+import { matchesSearch } from '../../helpers/lists';
+import { useGrowingList } from '../../hooks/useGrowingList';
+import { categoryLabel } from '../../i18n';
 
 const BusinessGetScreen = ({ navigation }) => {
   const [selectedPaymentId2, setSelectedPaymentId2] = useState(null);
@@ -22,16 +25,12 @@ const BusinessGetScreen = ({ navigation }) => {
   const [selectedPeriod, setSelectedPeriod] = useState('Today');
   const [visible, setVisible] = useState(false);
   const [PaymentMethodId, setPaymentMethodId] = useState(0);
-  const [Page, setPage] = useState(1);
-  const [PageSize, setPageSize] = useState(10);
 
   const { selectedModule } = useModule();
   const moduleId = moduleIdFor(selectedModule);
   const listParams = {
     expenseType: moduleId,
     paymentMethodId: PaymentMethodId,
-    page: Page,
-    pageSize: PageSize,
   };
 
   const {
@@ -108,9 +107,11 @@ const BusinessGetScreen = ({ navigation }) => {
   let searching = [];
   for (let i = 0; i < myExpenses1.length; i++) {
     if (
-      myExpenses1[i].ExpenseCategory.trim()
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()) &&
+      matchesSearch(
+        search,
+        myExpenses1[i].ExpenseCategory,
+        categoryLabel(myExpenses1[i].ExpenseCategory),
+      ) &&
       (activeTab === 'All' || activeTab === myExpenses1[i].PaymentMethod)
     ) {
       searching.push(myExpenses1[i]);
@@ -143,6 +144,11 @@ const BusinessGetScreen = ({ navigation }) => {
     }
   }
 
+  const { visibleGroups, onScroll } = useGrowingList(
+    groupedPayments,
+    `${search}|${activeTab}`,
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <Design
@@ -158,7 +164,8 @@ const BusinessGetScreen = ({ navigation }) => {
         deleteModal3={deleteModal3}
         SetDeleteModal3={SetDeleteModal3}
         navigation={navigation}
-        groupedPayments={groupedPayments}
+        groupedPayments={visibleGroups}
+        onScroll={onScroll}
         search={search}
         setSearch={setSearch}
         Total={Total}
@@ -173,9 +180,6 @@ const BusinessGetScreen = ({ navigation }) => {
         methods={methods}
         PaymentMethodId={PaymentMethodId}
         setPaymentMethodId={setPaymentMethodId}
-        Page={Page}
-        setPage={setPage}
-        PageSize={PageSize}
       />
     </View>
   );

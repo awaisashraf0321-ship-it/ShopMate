@@ -16,7 +16,7 @@ import Loader from '../../../components/Loader';
 import styles from '../MonthlyMain/style';
 import ConfirmModal from '../../../components/ConfirmModal';
 import { theme, categoryStyle } from '../../../theme';
-import { t } from '../../../i18n';
+import { categoryLabel, t } from '../../../i18n';
 const Design = ({
   navigation,
   handleMonthlyGetById,
@@ -68,7 +68,7 @@ const Design = ({
 
             <View style={styles.categoryInfo}>
               <Text style={styles.categoryTitle}>
-                {idResponse?.ExpenseCategory}
+                {categoryLabel(idResponse?.ExpenseCategory)}
               </Text>
 
               <View style={styles.dateRow}>

@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { useState, useEffect } from 'react';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { profileImage } from '../../../api/Profile';
+import { updateProfile } from '../../../api/Profile';
 import Toast from 'react-native-toast-message';
 import { friendlyError, serverMessage } from '../../../helpers/session';
 import {
@@ -48,7 +48,7 @@ const EditProfileScreen = ({ navigation, route }) => {
         removeImage: removeImage,
       };
 
-      const response = await profileImage(userId?.UserId, myData);
+      const response = await updateProfile(userId?.UserId, myData);
 
       const data = await response.json().catch(() => ({}));
       console.log('UPDATE RESPONSE:', response.status);

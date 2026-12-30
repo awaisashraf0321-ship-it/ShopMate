@@ -21,6 +21,15 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
+  addNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 16,
+    marginHorizontal: 16,
+    paddingVertical: 8,
+  },
 });
 
 export default styles;

@@ -12,12 +12,27 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { theme } from '../theme';
-import { AppText, Button, formatMoney } from '../ui';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppText, Button, SegmentedControl, formatMoney } from '../ui';
 import { parseExpense } from './parseExpense';
 import { useSpeech } from './useSpeech';
-import { t } from '../i18n';
+import { hasUrduScript } from './urdu';
+import { categoryLabel, getLanguage, t } from '../i18n';
 
 const { colors, spacing, radius, sizes, shadows, typography } = theme;
+
+const VOICE_LANGUAGE = 'voiceLanguage';
+const VOICE_LANGUAGES = [
+  { value: 'ur', label: 'اردو' },
+  { value: 'en', label: 'English' },
+];
+
+/** The spoken language chosen last time; at first, the app's language. */
+const savedVoiceLanguage = async () => {
+  const saved = await AsyncStorage.getItem(VOICE_LANGUAGE).catch(() => null);
+  if (saved === 'ur' || saved === 'en') return saved;
+  return getLanguage() === 'en' ? 'en' : 'ur';
+};
 
 const PAYMENT_KEYS = { 1: 'money.cash', 2: 'money.bank' };
 const MONTHS = [
@@ -64,10 +79,28 @@ const VoiceSheetBody = ({ onClose, onApply, categories = [] }) => {
   const { start, stop, cancel, listening, text, level, error } = speech;
 
   // Start listening when the panel opens.
+  const [language, setLanguage] = useState(null);
   useEffect(() => {
-    start();
+    let open = true;
+    savedVoiceLanguage().then(saved => {
+      if (!open) return;
+      setLanguage(saved);
+      start(saved);
+    });
+    return () => {
+      open = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const changeLanguage = next => {
+    if (next === language) return;
+    setLanguage(next);
+    AsyncStorage.setItem(VOICE_LANGUAGE, next).catch(() => {});
+    cancel();
+    setDraft('');
+    start(next);
+  };
 
   const shown = listening ? text : draft;
   const parsed = useMemo(
@@ -98,7 +131,7 @@ const VoiceSheetBody = ({ onClose, onApply, categories = [] }) => {
       stop();
     } else {
       setDraft('');
-      start();
+      start(language ?? 'en');
     }
   };
 
@@ -124,8 +157,8 @@ const VoiceSheetBody = ({ onClose, onApply, categories = [] }) => {
           label: t('expense.category'),
           value: parsed.categoryName
             ? parsed.categoryGuessed
-              ? `${parsed.categoryName} (guess)`
-              : parsed.categoryName
+              ? t('voice.guess', { name: categoryLabel(parsed.categoryName) })
+              : categoryLabel(parsed.categoryName)
             : null,
         },
         {
@@ -171,7 +204,7 @@ const VoiceSheetBody = ({ onClose, onApply, categories = [] }) => {
             <View style={styles.headerText}>
               <AppText variant="title">{t('home.voice')}</AppText>
               <AppText variant="caption" color="textSecondary">
-                {t('voice.try')}
+                {t(language === 'ur' ? 'voice.tryUrdu' : 'voice.try')}
               </AppText>
             </View>
             <Pressable
@@ -191,6 +224,14 @@ const VoiceSheetBody = ({ onClose, onApply, categories = [] }) => {
               />
             </Pressable>
           </View>
+
+          <SegmentedControl
+            size="sm"
+            options={VOICE_LANGUAGES}
+            value={language}
+            onChange={changeLanguage}
+            style={styles.languages}
+          />
 
           <View style={styles.micArea}>
             <Animated.View
@@ -241,7 +282,7 @@ const VoiceSheetBody = ({ onClose, onApply, categories = [] }) => {
             placeholder={t('voice.typeHere')}
             placeholderTextColor={colors.textSecondary}
             multiline
-            style={styles.input}
+            style={[styles.input, hasUrduScript(shown) && styles.inputUrdu]}
             accessibilityLabel="What you said"
           />
 
@@ -271,8 +312,7 @@ const VoiceSheetBody = ({ onClose, onApply, categories = [] }) => {
                     numberOfLines={1}
                     style={styles.rowValue}
                   >
-                    {row.value ??
-                      (row.optional ? '—' : 'Not heard, pick it on the form')}
+                    {row.value ?? (row.optional ? '—' : t('voice.pickOnForm'))}
                   </AppText>
                 </View>
               ))}
@@ -380,6 +420,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
     textAlignVertical: 'top',
   },
+  inputUrdu: { textAlign: 'right', writingDirection: 'rtl' },
+  languages: { alignSelf: 'center', marginTop: spacing.md },
   preview: {
     marginTop: spacing.md,
     borderRadius: radius.lg,

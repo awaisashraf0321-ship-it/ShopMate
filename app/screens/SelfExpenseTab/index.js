@@ -15,6 +15,9 @@ import {
   usePullToRefresh,
   useRefreshOnFocus,
 } from '../../hooks/queries';
+import { matchesSearch } from '../../helpers/lists';
+import { useGrowingList } from '../../hooks/useGrowingList';
+import { categoryLabel } from '../../i18n';
 
 const SelfExpensesTabScreen = ({ navigation }) => {
   const [selectedPaymentId2, setSelectedPaymentId2] = useState(null);
@@ -24,8 +27,6 @@ const SelfExpensesTabScreen = ({ navigation }) => {
   const [visible, setVisible] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState('Today');
   const [PaymentMethodId, setPaymentMethodId] = useState(0);
-  const [Page, setPage] = useState(1);
-  const [PageSize, setPageSize] = useState(10);
   const scrollRef = useRef();
 
   const { selectedModule } = useModule();
@@ -33,8 +34,6 @@ const SelfExpensesTabScreen = ({ navigation }) => {
   const listParams = {
     expenseType: moduleId,
     paymentMethodId: PaymentMethodId,
-    page: Page,
-    pageSize: PageSize,
   };
 
   const {
@@ -110,9 +109,11 @@ const SelfExpensesTabScreen = ({ navigation }) => {
   let searching = [];
   for (let i = 0; i < myExpenses1.length; i++) {
     if (
-      myExpenses1[i].ExpenseCategory.trim()
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()) &&
+      matchesSearch(
+        search,
+        myExpenses1[i].ExpenseCategory,
+        categoryLabel(myExpenses1[i].ExpenseCategory),
+      ) &&
       (activeTab === 'All' || activeTab === myExpenses1[i].PaymentMethod)
     ) {
       searching.push(myExpenses1[i]);
@@ -141,6 +142,11 @@ const SelfExpensesTabScreen = ({ navigation }) => {
     }
   }
 
+  const { visibleGroups, onScroll } = useGrowingList(
+    groupedPayments,
+    `${search}|${activeTab}`,
+  );
+
   return (
     <View style={screenFill}>
       <Design
@@ -157,7 +163,8 @@ const SelfExpensesTabScreen = ({ navigation }) => {
         deleteModal3={deleteModal3}
         SetDeleteModal3={SetDeleteModal3}
         handleDelete={handleDelete}
-        groupedPayments={groupedPayments}
+        groupedPayments={visibleGroups}
+        onScroll={onScroll}
         search={search}
         setSearch={setSearch}
         TransactionsLength={TransactionsLength}
@@ -171,9 +178,6 @@ const SelfExpensesTabScreen = ({ navigation }) => {
         setSelectedPeriod={setSelectedPeriod}
         PaymentMethodId={PaymentMethodId}
         setPaymentMethodId={setPaymentMethodId}
-        Page={Page}
-        setPage={setPage}
-        PageSize={PageSize}
         scrollRef={scrollRef}
       />
     </View>

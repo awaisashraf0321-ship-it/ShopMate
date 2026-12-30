@@ -1,7 +1,8 @@
 import { t } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { login } from '../api/AuthApi';
-import { loginFields } from './phoneAccount';
+import { setAccount } from '../offline/outbox';
+import { loginFields, pinSecrets } from './phoneAccount';
 
 const REMEMBERED_PHONE = 'rememberedPhone';
 const LOGIN_METHOD = 'loginMethod'; // 'pin' | 'password'
@@ -35,26 +36,40 @@ export const friendlyError = (error, fallback = t('common.somethingWrong')) =>
 
 /** Reads a server message from the API's different response shapes. */
 export const serverMessage = data =>
-  data?.Message || data?.message || data?.title || '';
+  data?.Message ||
+  data?.message ||
+  // Validation errors: { errors: { Field: ['what is wrong'] } }
+  Object.values(data?.errors ?? {}).flat()[0] ||
+  data?.title ||
+  '';
 
 /**
- * Logs in with a username + password and stores the tokens.
- * Resolves to { ok: true } or { ok: false, message }.
+ * Logs in with loginFields() and stores the tokens.
+ * Resolves to { ok: true, userId } or { ok: false, status, message }.
  */
 export const logIn = async fields => {
   const response = await login(fields);
   const data = await response.json().catch(() => ({}));
   if (response.ok && data.Status === 200 && data.obj?.Accesstoken) {
+    // First, so entries waiting on this phone never go to the wrong account.
+    if (data.obj.UserLoggedInId != null) {
+      await setAccount(data.obj.UserLoggedInId);
+    }
     await AsyncStorage.setItem('accessToken', data.obj.Accesstoken);
     await AsyncStorage.setItem('refreshToken', data.obj.Refreshtoken);
-    return { ok: true };
+    return { ok: true, userId: data.obj.UserLoggedInId };
   }
-  return { ok: false, message: serverMessage(data) };
+  return { ok: false, status: response.status, message: serverMessage(data) };
 };
 
 /** Logs in with phone + PIN and remembers the number for next time. */
 export const logInWithPhone = async ({ phone, pin }) => {
-  const result = await logIn(loginFields({ phone, pin }));
+  let result;
+  for (const secret of pinSecrets(phone, pin)) {
+    result = await logIn(loginFields({ phone, secret }));
+    // Only "wrong phone or PIN" is worth trying the PIN's other form for.
+    if (result.ok || result.status !== 401) break;
+  }
   if (result.ok) {
     await AsyncStorage.setItem(REMEMBERED_PHONE, phone);
     await setLoginMethod('pin');

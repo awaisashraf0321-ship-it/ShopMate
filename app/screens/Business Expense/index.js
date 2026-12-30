@@ -3,13 +3,20 @@ import { screenFill } from '../../theme';
 import { StyleSheet, Text, View, Keyboard } from 'react-native';
 import React from 'react';
 import Toast from 'react-native-toast-message';
-import { friendlyError } from '../../helpers/session';
+import { useSaveEntry } from '../../hooks/useSaveEntry';
+import { localDate } from '../../offline/send';
+import {
+  dateOf,
+  idFrom,
+  moduleOf,
+  noteOf,
+  paymentModeOf,
+} from '../../helpers/editEntry';
 import { missingExpenseField } from '../../helpers/moneyWords';
 import Design from '../Business Expense/design';
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { GetCategories } from '../../api/ExpenseApi';
-import { ExpensesPost } from '../../api/ExpenseApi';
 import ErrorModal from '../../components/ErrorModal';
 import Loader from '../../components/Loader';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -17,22 +24,32 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 
 import { useRef, useEffect } from 'react';
 import { t } from '../../i18n';
+const LAST_CATEGORY_KEY = 'lastExpenseCategory:business';
+
 const BusinessExpenseScreen = ({ navigation, route }) => {
   // Voice input: the mic in the header opens the panel; the Dashboard mic
   // opens this screen with { startVoice: true }.
+  // Opened from a saved expense's Edit button.
+  const editing = route?.params?.edit;
   const [voiceOpen, setVoiceOpen] = useState(
     Boolean(route?.params?.startVoice),
   );
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(
+    editing ? String(Number(editing.Amount) || '') : '',
+  );
   const [category, setCategory] = useState('');
-  const [date, setDate] = useState(new Date());
-  const [note, setNote] = useState('');
+  const [date, setDate] = useState(() =>
+    editing ? dateOf(editing) : new Date(),
+  );
+  const [note, setNote] = useState(editing ? noteOf(editing) : '');
   const [showDate, setShowDate] = useState(false);
   const [showTime, setShowTime] = useState(false);
   const [open, setOpen] = useState(false);
   const [expenseType, setExpenseType] = useState('');
   // Most expenses are paid in cash, so start there.
-  const [paymentMode, setPaymentMode] = useState(1);
+  const [paymentMode, setPaymentMode] = useState(
+    editing ? paymentModeOf(editing) : 1,
+  );
   const [activeExpenseTab, setActiveExpenseTab] = useState(1);
   const [showErrorModal2, setShowErrorModal2] = useState(false);
   const [errorMessage2, setErrorMessage2] = useState('');
@@ -43,55 +60,37 @@ const BusinessExpenseScreen = ({ navigation, route }) => {
   const [base64Image3, setBase64Image3] = useState(null);
   const [isDescriptionFocused, setDescriptionFoucused] = useState(false);
 
-  const businessMutation = useMutation({
-    mutationFn: ExpensesPost,
-    onSuccess: response => {
-      if (response?.Status === 200 || response?.Status === 201) {
-        Toast.show({ type: 'success', text1: t('expense.saved') });
-        navigation.goBack();
-      } else {
-        Toast.show({
-          type: 'error',
-          text1: t('expense.notSaved'),
-          text2: response?.Message || 'Please try again.',
-        });
-      }
-    },
-    onError: error => {
-      console.log('Add Expense Error:', error);
-      Toast.show({
-        type: 'error',
-        text1: t('expense.notSaved'),
-        text2: friendlyError(error),
-      });
-    },
-  });
-  const { isPending } = businessMutation;
+  const { save, saving } = useSaveEntry({ kind: 'expense', editing });
 
-  const handleExpense = () => {
+  const handleExpense = async () => {
     const missing = missingExpenseField({ amount, category });
     if (missing) {
       Toast.show({ type: 'error', text1: missing });
       return;
     }
     const payload = {
-      expenseDate:
-        date.getFullYear() +
-        '-' +
-        String(date.getMonth() + 1).padStart(2, '0') +
-        '-' +
-        String(date.getDate()).padStart(2, '0'),
+      expenseDate: localDate(date),
       expenseType: 2,
       amount: Number(amount),
       paymentMethodId: Number(paymentMode),
       image: base64Image3 || '',
       expenseCategoryId: Number(category),
-      moduleId: 2,
+      moduleId: editing ? moduleOf(editing, 2) : 2,
       discription: note,
     };
-    console.log('Business Expense Payload:', payload);
-
-    businessMutation.mutate(payload);
+    const done = await save({
+      body: payload,
+      party: categories?.find(c => c.Id === Number(category))?.Name,
+      savedText: t('expense.saved'),
+      notSavedText: t('expense.notSaved'),
+    });
+    if (!done) return;
+    if (editing) {
+      navigation.pop(2); // past the old entry's page, which is gone now
+      return;
+    }
+    AsyncStorage.setItem(LAST_CATEGORY_KEY, String(category)).catch(() => {});
+    navigation.goBack();
   };
 
   const {
@@ -102,6 +101,27 @@ const BusinessExpenseScreen = ({ navigation, route }) => {
     queryKey: ['expenseCategories', 2],
     queryFn: () => GetCategories(2),
   });
+
+  // Start on the category used last time: most people buy the same things.
+  useEffect(() => {
+    if (category || !categories?.length) return;
+    if (editing) {
+      const id = idFrom(
+        categories,
+        editing.ExpenseCategoryId,
+        editing.ExpenseCategory,
+      );
+      if (id != null) setCategory(id);
+      return;
+    }
+    AsyncStorage.getItem(LAST_CATEGORY_KEY)
+      .then(saved => {
+        const id = Number(saved);
+        if (categories.some(c => c.Id === id)) setCategory(id);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories]);
   // console.log( categories);
   console.log('Loading:', categoriesLoading2);
   console.log('Error:', categoriesError);
@@ -186,9 +206,10 @@ const BusinessExpenseScreen = ({ navigation, route }) => {
         text={t('common.couldNotSave')}
         errorMessage={errorMessage2}
       />
-      <Loader visible={isPending} />
+      <Loader visible={saving} />
       <Design
-        onVoicePress={() => setVoiceOpen(true)}
+        title={editing ? t('edit.title') : undefined}
+        onVoicePress={editing ? undefined : () => setVoiceOpen(true)}
         paymentMode={paymentMode}
         setPaymentMode={setPaymentMode}
         open={open}

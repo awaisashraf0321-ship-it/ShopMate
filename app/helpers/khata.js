@@ -28,6 +28,30 @@ export const belongsTo = (payment, customer, nameField) => {
   return sameName(payment?.[nameField], customer.Name);
 };
 
+/**
+ * The server's payments plus the ones still waiting on this phone, so a
+ * balance is right straight away. Without the server's list there is nothing
+ * to add to: a balance of only the waiting ones would be wrong.
+ */
+export const withWaiting = (payments, waiting, kind) =>
+  payments
+    ? [
+        ...payments,
+        ...waiting
+          .filter(item => item.kind === kind)
+          .map(({ id, body }) => ({
+            Id: id,
+            CustomerId: body.customerId,
+            SentTo: body.sentTo,
+            ReceivedFrom: body.receivedFrom,
+            ReceiptDate: body.receiptDate,
+            Amount: body.amount,
+            Description: body.description,
+            waiting: true,
+          })),
+      ]
+    : [];
+
 const total = list => list.reduce((sum, p) => sum + (Number(p.Amount) || 0), 0);
 
 const latestDate = list =>

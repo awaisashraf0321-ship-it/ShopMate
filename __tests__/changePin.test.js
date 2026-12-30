@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { changePinFields, pinPassword } from '../app/helpers/phoneAccount';
+import { changePinAttempts, pinPassword } from '../app/helpers/phoneAccount';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async k => (k === 'rememberedPhone' ? '03001234567' : null)),
@@ -46,18 +46,21 @@ const setup = async () => {
   return { navigation, type, text };
 };
 
-test('builds the same passwords sign-up and login use', () => {
+test('tries the plain PIN, then the form older accounts use', () => {
+  const next = pinPassword('03001234567', '2468');
   expect(
-    changePinFields({
+    changePinAttempts({
       phone: '03001234567',
       currentPin: '1111',
       newPin: '2468',
     }),
-  ).toEqual({
-    currentPassword: pinPassword('03001234567', '1111'),
-    newPassword: pinPassword('03001234567', '2468'),
-    confirmNewPassword: pinPassword('03001234567', '2468'),
-  });
+  ).toEqual(
+    ['1111', pinPassword('03001234567', '1111')].map(currentPassword => ({
+      currentPassword,
+      newPassword: next,
+      confirmNewPassword: next,
+    })),
+  );
 });
 
 test('current PIN -> new PIN -> again -> saved', async () => {
@@ -70,11 +73,11 @@ test('current PIN -> new PIN -> again -> saved', async () => {
   expect(text()).toContain('Type the new PIN again');
   await type('2468');
   expect(ChangePassword).toHaveBeenCalledWith(
-    changePinFields({
+    changePinAttempts({
       phone: '03001234567',
       currentPin: '1111',
       newPin: '2468',
-    }),
+    })[0],
   );
   expect(navigation.goBack).toHaveBeenCalled();
 });

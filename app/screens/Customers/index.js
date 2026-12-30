@@ -20,6 +20,7 @@ import {
   khataTotals,
 } from '../../helpers/khata';
 import { t } from '../../i18n';
+import { useModule } from '../../components/ModuleContext';
 
 const initials = name =>
   name
@@ -74,6 +75,7 @@ const Separator = () => {
 
 /** Everyone you give money to or get money from, with their balance. */
 const CustomersScreen = ({ navigation }) => {
+  const personal = useModule().selectedModule === 'Self Expense';
   const { colors, spacing } = useTheme();
   const { customers, gave, got, loading, error, refetch } = useKhataData();
   const [search, setSearch] = useState('');
@@ -143,8 +145,8 @@ const CustomersScreen = ({ navigation }) => {
         showBack
         Margin={false}
         showPlus={false}
-        title={t('customers.title')}
-        subTitle={t('customers.subtitle')}
+        title={personal ? t('people.title') : t('customers.title')}
+        subTitle={personal ? t('people.subtitle') : t('customers.subtitle')}
         back={() => navigation.goBack()}
       />
 
@@ -183,6 +185,8 @@ const CustomersScreen = ({ navigation }) => {
                 ? t('customers.loadFailed')
                 : rows.length
                 ? t('customers.noMatch')
+                : personal
+                ? t('people.none')
                 : t('customers.none')}
             </AppText>
           }
@@ -197,7 +201,7 @@ const CustomersScreen = ({ navigation }) => {
         ]}
       >
         <Button
-          title={t('customers.add')}
+          title={personal ? t('people.add') : t('customers.add')}
           icon="person-add-alt"
           size="lg"
           onPress={() => navigation.navigate('AddCustomer')}

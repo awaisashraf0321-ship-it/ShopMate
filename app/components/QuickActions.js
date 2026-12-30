@@ -43,11 +43,13 @@ const getActions = () => ({
     icon: 'groups',
     screen: 'Customers',
   },
+  people: { label: t('people.title'), icon: 'groups', screen: 'Customers' },
 });
 
 // Which four shortcuts each module shows, in order.
 const BY_MODULE = {
-  'Self Expense': ['self', 'loan', 'incoming', 'monthly'],
+  // You gave / You got are also bottom tabs; People holds both per person.
+  'Self Expense': ['self', 'monthly', 'people', 'loan'],
   'Business Expense': ['business', 'loan', 'incoming', 'customers'],
 };
 

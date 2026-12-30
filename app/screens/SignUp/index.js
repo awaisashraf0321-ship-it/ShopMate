@@ -19,6 +19,7 @@ import {
   logInWithPhone,
   serverMessage,
 } from '../../helpers/session';
+import { saveSignUpSalary } from '../../helpers/salary';
 import { t } from '../../i18n';
 
 // phone -> pin -> confirm (same 4 digits again) -> what the app is for
@@ -32,6 +33,8 @@ const SignUpScreen = ({ navigation, route }) => {
   const [confirmPin, setConfirmPin] = useState('');
   const [mismatchCount, setMismatchCount] = useState(0);
   const [purpose, setPurpose] = useState(null);
+  const [fullName, setFullName] = useState('');
+  const [income, setIncome] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null); // { message, alreadyRegistered }
   const timer = useRef(null);
@@ -138,6 +141,7 @@ const SignUpScreen = ({ navigation, route }) => {
     try {
       const response = await postSignUp(
         signUpFields({
+          fullName,
           phone,
           pin,
           moduleId: purpose === 'Self Expense' ? 1 : 2,
@@ -163,9 +167,27 @@ const SignUpScreen = ({ navigation, route }) => {
       }
 
       await myModule(purpose);
-      const login = await logInWithPhone({ phone, pin });
+      // The account exists now: a failed log-in must not look like a failed
+      // sign-up.
+      const login = await logInWithPhone({ phone, pin }).catch(() => ({
+        ok: false,
+      }));
       if (login.ok) {
-        Toast.show({ type: 'success', text1: t('signup.welcome') });
+        // Sign-up doesn't take the income, so it is saved to the profile.
+        const incomeSaved =
+          purpose !== 'Self Expense' || !(Number(income) > 0)
+            ? true
+            : await saveSignUpSalary({
+                userId: login.userId,
+                fullName,
+                phone,
+                salary: income,
+              });
+        Toast.show({
+          type: 'success',
+          text1: t('signup.welcome'),
+          text2: incomeSaved ? undefined : t('signup.incomeLater'),
+        });
         leaveTo(() => goToApp(navigation));
       } else {
         // Account exists; let them log in with the PIN they just made.
@@ -195,6 +217,10 @@ const SignUpScreen = ({ navigation, route }) => {
       confirmPin={confirmPin}
       mismatchCount={mismatchCount}
       purpose={purpose}
+      fullName={fullName}
+      setFullName={setFullName}
+      income={income}
+      setIncome={setIncome}
       setPurpose={value => {
         setPurpose(value);
         setError(null);

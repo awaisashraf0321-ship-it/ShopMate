@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 
 /** "You got": money someone gave the user. */
 const Design = ({
+  formTitle,
   date,
   setDate,
   showTime,
@@ -46,7 +47,7 @@ const Design = ({
 }) => (
   <PaymentForm
     navigation={navigation}
-    title={GOT.formTitle}
+    title={formTitle ?? GOT.formTitle}
     subTitle={GOT.formSubtitle}
     loading={Loading}
     scrollRef={scrollRef}

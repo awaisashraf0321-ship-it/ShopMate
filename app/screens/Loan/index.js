@@ -3,10 +3,17 @@ import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import React from 'react';
 import Design from './design';
 import { useState, useRef } from 'react';
-import { OutgoingPayment } from '../../api/OutgoingPaymentsApi';
 import Toast from 'react-native-toast-message';
 import { GAVE, missingPaymentField } from '../../helpers/moneyWords';
-import { friendlyError, serverMessage } from '../../helpers/session';
+import { useSaveEntry } from '../../hooks/useSaveEntry';
+import { localDate } from '../../offline/send';
+import {
+  dateOf,
+  idFrom,
+  moduleOf,
+  noteOf,
+  paymentModeOf,
+} from '../../helpers/editEntry';
 import ErrorModal from '../../components/ErrorModal';
 import { Screen } from 'react-native-screens';
 import { useModule } from '../../components/ModuleContext';
@@ -19,20 +26,29 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { t } from '../../i18n';
 
 const LoanScreen = ({ navigation, route }) => {
-  const [amount, setAmount] = useState('');
+  // Opened from a saved entry's Edit button.
+  const editing = route?.params?.edit;
+  const [amount, setAmount] = useState(
+    editing ? String(Number(editing.Amount) || '') : '',
+  );
   const [category, setCategory] = useState('');
   // Opened from a customer's page: that customer is already chosen.
   const fromCustomer = route?.params?.customerId != null;
-  const [sentTo, setSentTo] = useState(route?.params?.customerName ?? '');
+  const [sentTo, setSentTo] = useState(
+    route?.params?.customerName ?? editing?.SentTo ?? '',
+  );
   // Most payments are cash, so start there.
-  const [paymentMode, setPaymentMode] = useState(1);
-  const [note, setNote] = useState('');
+  const [paymentMode, setPaymentMode] = useState(
+    editing ? paymentModeOf(editing) : 1,
+  );
+  const [note, setNote] = useState(editing ? noteOf(editing) : '');
   const [showDate, setShowDate] = useState(false);
   const [showTime, setShowTime] = useState(false);
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(() =>
+    editing ? dateOf(editing) : new Date(),
+  );
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [Loading, setLoading] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     route?.params?.customerId ?? null,
   );
@@ -48,81 +64,56 @@ const LoanScreen = ({ navigation, route }) => {
 
   const { selectedModule } = useModule();
   const moduleId = selectedModule === 'Self Expense' ? 1 : 2;
+  const { save, saving } = useSaveEntry({ kind: 'gave', editing });
   const handleSave = async () => {
-    try {
-      const missing = missingPaymentField({
-        amount,
-        party: sentTo,
-        words: GAVE,
-      });
-      if (missing) {
-        Toast.show({ type: 'error', text1: missing });
-        return;
-      }
-
-      setLoading(true);
-      const paymentData = {
+    const missing = missingPaymentField({
+      amount,
+      party: selectedCustomerId == null ? '' : sentTo,
+      words: GAVE,
+    });
+    if (missing) {
+      Toast.show({ type: 'error', text1: missing });
+      return;
+    }
+    const done = await save({
+      body: {
         customerId: selectedCustomerId,
         sentTo: sentTo,
-        receiptDate: date.toISOString().split('T')[0],
+        receiptDate: localDate(date),
         amount: Number(amount),
         image: base64Image1 || '',
         paymentMode: Number(paymentMode),
-        moduleId: Number(moduleId),
+        moduleId: editing ? moduleOf(editing, moduleId) : moduleId,
         description: note,
-      };
-
-      const response = await OutgoingPayment(paymentData);
-
-      const data = await response.json();
-
-      console.log('Outgoing Payment Response:', data);
-
-      if (response.ok) {
-        Toast.show({
-          type: 'success',
-          text1: GAVE.saved({
-            amount: Number(amount).toLocaleString(),
-            name: sentTo,
-          }),
-        });
-        if (fromCustomer) {
-          navigation.goBack();
-        } else {
-          navigation.navigate('MainTabs', {
-            screen: 'DashboardTab',
-          });
-        }
-      } else {
-        Toast.show({
-          type: 'error',
-          text1: t('money.notSaved'),
-          text2: serverMessage(data) || t('common.tryAgain'),
-        });
-      }
-    } catch (error) {
-      console.log('Outgoing Payment Error:', error.message);
-      Toast.show({
-        type: 'error',
-        text1: t('money.notSaved'),
-        text2: friendlyError(error),
-      });
-    } finally {
-      setLoading(false);
+      },
+      party: sentTo,
+      savedText: GAVE.saved({
+        amount: Number(amount).toLocaleString(),
+        name: sentTo,
+      }),
+      notSavedText: t('money.notSaved'),
+    });
+    if (!done) return;
+    if (editing) {
+      navigation.pop(2); // past the old entry's page, which is gone now
+    } else if (fromCustomer) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'DashboardTab' });
     }
   };
-  const {
-    data: getNames,
-    isLoading: getLoading,
-    refetch,
-    isError: getError,
-  } = useQuery({
+  const { data: getNames, refetch } = useQuery({
     queryKey: ['getmyLookups'],
     queryFn: () => GetLookups(),
   });
-  console.log('myLookups data', getNames);
-  console.log('loading data', getLoading);
-  console.log('myLookups error', getError);
+
+  // Editing: find the customer again, by id or else by name.
+  useEffect(() => {
+    if (!editing || selectedCustomerId != null) return;
+    const id = idFrom(getNames, editing.CustomerId, editing.SentTo);
+    if (id != null) setSelectedCustomerId(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getNames]);
 
   const queryClient = useQueryClient();
 
@@ -262,8 +253,8 @@ const LoanScreen = ({ navigation, route }) => {
         category={category}
         setCategory={setCategory}
         handleSave={handleSave}
-        Loading={Loading}
-        setLoading={setLoading}
+        formTitle={editing ? t('edit.title') : undefined}
+        Loading={saving}
         handleAmountChange={handleAmountChange}
         getNames={cusSearch}
         selectedCustomerId={selectedCustomerId}

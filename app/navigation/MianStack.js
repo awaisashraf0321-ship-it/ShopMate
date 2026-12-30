@@ -28,6 +28,7 @@ import StyleGuideScreen from '../screens/StyleGuide/index';
 import MonthlyBudgetScreen from '../screens/Montly Budget';
 import BusinessExpenseScreen from '../screens/Business Expense';
 import { useModule } from '../components/ModuleContext';
+import { OutboxSender } from '../hooks/useOutbox';
 import SelfDetailScreen from '../screens/SelfExpenseTab/SelfDetail/index';
 import MonthlyDetailScreen from '../screens/Montly Budget/MonthlyMain/index';
 import EditProfileScreen from '../screens/Profile/EditProfile/index';
@@ -371,6 +372,7 @@ const AddCustomerWrapper = props => {
 const MainStack = () => {
   return (
     <View style={styles.mainContainer}>
+      <OutboxSender />
       <View style={styles.dropdownContainer} />
 
       <View style={styles.navigatorContainer}>

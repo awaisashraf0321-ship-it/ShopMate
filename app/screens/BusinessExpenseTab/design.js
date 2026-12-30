@@ -18,6 +18,7 @@ import PaymentSummaryCard from '../../components/PaymentSummaryCard';
 import Loader from '../../components/Loader';
 import ConfirmModal from '../../components/ConfirmModal';
 import SearchBar from '../../components/SearchBar';
+import WaitingEntries from '../../components/WaitingEntries';
 import FilterModal from '../../components/FilterModal';
 
 import sizeHelper from '../../helpers/sizeHelper';
@@ -26,10 +27,13 @@ import { EmptyState } from '../../ui';
 import { theme } from '../../theme';
 import { t } from '../../i18n';
 
+const isWaitingHere = item => item.kind === 'gave';
+
 const Design = ({
   navigation,
   payment = [],
   groupedPayments = [],
+  onScroll,
   loading,
   refreshing,
   onRefresh,
@@ -92,6 +96,8 @@ const Design = ({
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -112,6 +118,7 @@ const Design = ({
           selectedPeriod={selectedPeriod}
           setSelectedPeriod={setSelectedPeriod}
         />
+        <WaitingEntries show={isWaitingHere} />
         <SearchBar
           search={search}
           setSearch={setSearch}

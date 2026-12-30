@@ -25,6 +25,7 @@ import {
 import { GAVE, GOT } from '../../helpers/moneyWords';
 import { whatsappLink } from '../../helpers/support';
 import { t } from '../../i18n';
+import { useModule } from '../../components/ModuleContext';
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const shortDate = value => {
@@ -62,7 +63,11 @@ const HistoryRow = ({ entry }) => {
       <View style={styles.flex}>
         <AppText variant="bodyStrong">{words.label}</AppText>
         <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-          {[shortDate(entry.ReceiptDate), entry.Description]
+          {[
+            shortDate(entry.ReceiptDate),
+            entry.waiting && t('offline.waiting'),
+            entry.Description,
+          ]
             .filter(Boolean)
             .join(' · ')}
         </AppText>
@@ -76,6 +81,8 @@ const HistoryRow = ({ entry }) => {
 
 /** One customer's khata page: balance, gave/got buttons, history, reminder. */
 const CustomerDetailScreen = ({ navigation, route }) => {
+  const personal = useModule().selectedModule === 'Self Expense';
+  const roleLabel = personal ? t('people.person') : t('khata.customer');
   const { colors, spacing } = useTheme();
   const customerId = route?.params?.customerId;
   const { customers, gave, got, loading, refetch } = useKhataData();
@@ -101,7 +108,7 @@ const CustomerDetailScreen = ({ navigation, route }) => {
   );
   const label = balanceLabel(row?.balance ?? 0);
   const whatsapp = customerWhatsapp(details);
-  const name = customer.Name || t('khata.customer');
+  const name = customer.Name || roleLabel;
 
   const record = screen =>
     navigation.navigate(screen, { customerId, customerName: name });
@@ -134,7 +141,7 @@ const CustomerDetailScreen = ({ navigation, route }) => {
         Margin={false}
         showPlus={false}
         title={name}
-        subTitle={t('khata.customer')}
+        subTitle={roleLabel}
         back={() => navigation.goBack()}
       />
 

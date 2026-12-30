@@ -55,6 +55,7 @@ const Design = ({
 
         {Get && (
           <ExpenseDetail
+            onEdit={() => navigation.navigate('BusinessExpense', { edit: Get })}
             Date={Get.ExpenseDate}
             selectedIcon={selectedIcon}
             expenseType={Get.ExpenseType}

@@ -6,7 +6,7 @@ import { t } from '../../i18n';
 const Design = props => (
   <ExpenseForm
     {...props}
-    title={t('expense.add')}
+    title={props.title ?? t('expense.add')}
     subTitle={t('expense.businessShort')}
   />
 );

@@ -1,11 +1,26 @@
 import React from 'react';
-import { Pressable, ScrollView, StatusBar, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 
 import style from './style';
 import { useTheme } from '../../theme';
-import { AppText, Button, NumberPad, PhoneDisplay, PinDots } from '../../ui';
+import {
+  AppText,
+  Button,
+  NumberPad,
+  PhoneDisplay,
+  PinDots,
+  TextField,
+} from '../../ui';
+import { cleanAmount } from '../../helpers/salary';
 import { formatPhone, PIN_LENGTH } from '../../helpers/phoneAccount';
 import { t } from '../../i18n';
 
@@ -133,6 +148,10 @@ const Design = ({
   mismatchCount,
   purpose,
   setPurpose,
+  fullName,
+  setFullName,
+  income,
+  setIncome,
   submitting,
   error,
   onBack,
@@ -148,212 +167,242 @@ const Design = ({
   const usesKeypad = stepName === 'phone' || isPinStep;
 
   return (
-    <SafeAreaView
+    // Android draws edge-to-edge, so the keyboard covers the screen instead of
+    // shrinking it; iOS is handled by the ScrollView's keyboard insets.
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'android' ? 'padding' : undefined}
       style={[style.root, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}
     >
-      <StatusBar barStyle="dark-content" />
+      <SafeAreaView style={style.root} edges={['top', 'bottom']}>
+        <StatusBar barStyle="dark-content" />
 
-      {/* Top bar: back + progress */}
-      <View
-        style={[
-          style.topBar,
-          { paddingHorizontal: spacing.lg, gap: spacing.md },
-        ]}
-      >
-        <Pressable
-          onPress={onBack}
-          disabled={submitting}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.goBack')}
-          style={[style.backButton, { backgroundColor: colors.surface }]}
+        {/* Top bar: back + progress */}
+        <View
+          style={[
+            style.topBar,
+            { paddingHorizontal: spacing.lg, gap: spacing.md },
+          ]}
         >
-          <Icon
-            name="arrow-back"
-            size={sizes.icon.lg}
-            color={colors.textPrimary}
-          />
-        </Pressable>
-        <View style={style.flex}>
-          <AppText variant="label" color="textSecondary">
-            {t('common.stepOf', {
-              n: PROGRESS[stepName],
-              total: TOTAL_STEPS,
-            })}
-          </AppText>
-          <ProgressBar current={PROGRESS[stepName]} />
-        </View>
-      </View>
-
-      <ScrollView
-        style={style.flex}
-        contentContainerStyle={[
-          style.content,
-          { padding: spacing.lg, paddingBottom: spacing.xl },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Heading */}
-        <View style={[style.heading, { gap: spacing.sm }]}>
-          <View
-            style={[style.stepIcon, { backgroundColor: colors.primarySoft }]}
+          <Pressable
+            onPress={onBack}
+            disabled={submitting}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.goBack')}
+            style={[style.backButton, { backgroundColor: colors.surface }]}
           >
             <Icon
-              name={copy.icon}
-              size={sizes.icon.xl}
-              color={colors.primary}
+              name="arrow-back"
+              size={sizes.icon.lg}
+              color={colors.textPrimary}
             />
+          </Pressable>
+          <View style={style.flex}>
+            <AppText variant="label" color="textSecondary">
+              {t('common.stepOf', {
+                n: PROGRESS[stepName],
+                total: TOTAL_STEPS,
+              })}
+            </AppText>
+            <ProgressBar current={PROGRESS[stepName]} />
           </View>
-          <AppText variant="h1" align="center">
-            {copy.title}
-          </AppText>
-          <AppText variant="body" color="textSecondary" align="center">
-            {copy.text}
-          </AppText>
-          {isPinStep ? (
-            <View
-              style={[
-                style.phoneChip,
-                { backgroundColor: colors.surface, gap: spacing.xs },
-              ]}
-            >
-              <Icon
-                name="phone-iphone"
-                size={sizes.icon.sm}
-                color={colors.textSecondary}
-              />
-              <AppText variant="label" color="textSecondary">
-                {formatPhone(phone)}
-              </AppText>
-            </View>
-          ) : null}
         </View>
 
-        {/* Step body */}
-        <View style={[style.body, { marginTop: spacing.xl }]}>
-          {stepName === 'phone' ? (
-            <>
-              <PhoneDisplay phone={phone} error={phoneError} />
-              {!phoneError ? (
-                <AppText
-                  variant="caption"
-                  color="textMuted"
-                  align="center"
-                  style={{ marginTop: spacing.sm }}
-                >
-                  {t('phone.example')}
+        <ScrollView
+          style={style.flex}
+          contentContainerStyle={[
+            style.content,
+            { padding: spacing.lg, paddingBottom: spacing.xl },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Heading */}
+          <View style={[style.heading, { gap: spacing.sm }]}>
+            <View
+              style={[style.stepIcon, { backgroundColor: colors.primarySoft }]}
+            >
+              <Icon
+                name={copy.icon}
+                size={sizes.icon.xl}
+                color={colors.primary}
+              />
+            </View>
+            <AppText variant="h1" align="center">
+              {copy.title}
+            </AppText>
+            <AppText variant="body" color="textSecondary" align="center">
+              {copy.text}
+            </AppText>
+            {isPinStep ? (
+              <View
+                style={[
+                  style.phoneChip,
+                  { backgroundColor: colors.surface, gap: spacing.xs },
+                ]}
+              >
+                <Icon
+                  name="phone-iphone"
+                  size={sizes.icon.sm}
+                  color={colors.textSecondary}
+                />
+                <AppText variant="label" color="textSecondary">
+                  {formatPhone(phone)}
                 </AppText>
-              ) : null}
-            </>
+              </View>
+            ) : null}
+          </View>
+
+          {/* Step body */}
+          <View style={[style.body, { marginTop: spacing.xl }]}>
+            {stepName === 'phone' ? (
+              <>
+                <PhoneDisplay phone={phone} error={phoneError} />
+                {!phoneError ? (
+                  <AppText
+                    variant="caption"
+                    color="textMuted"
+                    align="center"
+                    style={{ marginTop: spacing.sm }}
+                  >
+                    {t('phone.example')}
+                  </AppText>
+                ) : null}
+              </>
+            ) : null}
+
+            {isPinStep ? (
+              <>
+                <PinDots
+                  length={PIN_LENGTH}
+                  filled={stepName === 'pin' ? pin.length : confirmPin.length}
+                  errorKey={stepName === 'pin' ? mismatchCount : 0}
+                />
+                {stepName === 'pin' && mismatchCount > 0 && !pin ? (
+                  <AppText
+                    variant="bodyStrong"
+                    color="danger"
+                    align="center"
+                    style={{ marginTop: spacing.lg }}
+                  >
+                    {t('pin.different')}
+                  </AppText>
+                ) : null}
+              </>
+            ) : null}
+
+            {stepName === 'purpose' ? (
+              <View style={{ gap: spacing.md }}>
+                {getPurposes().map(option => (
+                  <PurposeCard
+                    key={option.value}
+                    option={option}
+                    selected={purpose === option.value}
+                    onPress={() => setPurpose(option.value)}
+                  />
+                ))}
+
+                <TextField
+                  inset={false}
+                  label={t('signup.name')}
+                  icon="person-outline"
+                  placeholder={t('profile.enterName')}
+                  autoCapitalize="words"
+                  maxLength={150}
+                  value={fullName}
+                  onChangeText={setFullName}
+                />
+
+                {/* Home users plan their month against their income */}
+                {purpose === 'Self Expense' ? (
+                  <TextField
+                    inset={false}
+                    label={t('salary.signupQuestion')}
+                    hint={t('salary.signupHint')}
+                    icon="account-balance-wallet"
+                    placeholder="50000"
+                    keyboardType="number-pad"
+                    value={income}
+                    onChangeText={text => setIncome(cleanAmount(text))}
+                  />
+                ) : null}
+
+                {error ? (
+                  <View
+                    style={[
+                      style.errorBox,
+                      {
+                        backgroundColor: colors.dangerSoft,
+                        padding: spacing.lg,
+                        gap: spacing.md,
+                      },
+                    ]}
+                  >
+                    <View style={[style.row, { gap: spacing.sm }]}>
+                      <Icon
+                        name="error-outline"
+                        size={sizes.icon.lg}
+                        color={colors.danger}
+                      />
+                      <AppText
+                        variant="bodyStrong"
+                        color="danger"
+                        style={style.flex}
+                      >
+                        {error.message}
+                      </AppText>
+                    </View>
+                    {error.alreadyRegistered ? (
+                      <Button
+                        title={t('signup.loginWithNumber')}
+                        icon="login"
+                        variant="secondary"
+                        onPress={onLogInInstead}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+
+          <View style={style.flex} />
+
+          {/* Bottom: keypad and main button */}
+          {usesKeypad ? (
+            <NumberPad
+              onDigit={onDigit}
+              onBackspace={onBackspace}
+              style={{ marginTop: spacing.xl }}
+            />
           ) : null}
 
-          {isPinStep ? (
-            <>
-              <PinDots
-                length={PIN_LENGTH}
-                filled={stepName === 'pin' ? pin.length : confirmPin.length}
-                errorKey={stepName === 'pin' ? mismatchCount : 0}
-              />
-              {stepName === 'pin' && mismatchCount > 0 && !pin ? (
-                <AppText
-                  variant="bodyStrong"
-                  color="danger"
-                  align="center"
-                  style={{ marginTop: spacing.lg }}
-                >
-                  {t('pin.different')}
-                </AppText>
-              ) : null}
-            </>
+          {stepName === 'phone' ? (
+            <Button
+              title={t('common.next')}
+              icon="arrow-forward"
+              size="lg"
+              disabled={!phoneValid}
+              onPress={onPhoneNext}
+              style={{ marginTop: spacing.lg }}
+            />
           ) : null}
 
           {stepName === 'purpose' ? (
-            <View style={{ gap: spacing.md }}>
-              {getPurposes().map(option => (
-                <PurposeCard
-                  key={option.value}
-                  option={option}
-                  selected={purpose === option.value}
-                  onPress={() => setPurpose(option.value)}
-                />
-              ))}
-
-              {error ? (
-                <View
-                  style={[
-                    style.errorBox,
-                    {
-                      backgroundColor: colors.dangerSoft,
-                      padding: spacing.lg,
-                      gap: spacing.md,
-                    },
-                  ]}
-                >
-                  <View style={[style.row, { gap: spacing.sm }]}>
-                    <Icon
-                      name="error-outline"
-                      size={sizes.icon.lg}
-                      color={colors.danger}
-                    />
-                    <AppText
-                      variant="bodyStrong"
-                      color="danger"
-                      style={style.flex}
-                    >
-                      {error.message}
-                    </AppText>
-                  </View>
-                  {error.alreadyRegistered ? (
-                    <Button
-                      title={t('signup.loginWithNumber')}
-                      icon="login"
-                      variant="secondary"
-                      onPress={onLogInInstead}
-                    />
-                  ) : null}
-                </View>
-              ) : null}
-            </View>
+            <Button
+              title={t('signup.create')}
+              icon="check-circle-outline"
+              size="lg"
+              disabled={!purpose}
+              loading={submitting}
+              onPress={onCreateAccount}
+              style={{ marginTop: spacing.xl }}
+            />
           ) : null}
-        </View>
-
-        <View style={style.flex} />
-
-        {/* Bottom: keypad and main button */}
-        {usesKeypad ? (
-          <NumberPad
-            onDigit={onDigit}
-            onBackspace={onBackspace}
-            style={{ marginTop: spacing.xl }}
-          />
-        ) : null}
-
-        {stepName === 'phone' ? (
-          <Button
-            title={t('common.next')}
-            icon="arrow-forward"
-            size="lg"
-            disabled={!phoneValid}
-            onPress={onPhoneNext}
-            style={{ marginTop: spacing.lg }}
-          />
-        ) : null}
-
-        {stepName === 'purpose' ? (
-          <Button
-            title={t('signup.create')}
-            icon="check-circle-outline"
-            size="lg"
-            disabled={!purpose}
-            loading={submitting}
-            onPress={onCreateAccount}
-            style={{ marginTop: spacing.xl }}
-          />
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+        </ScrollView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 };
 

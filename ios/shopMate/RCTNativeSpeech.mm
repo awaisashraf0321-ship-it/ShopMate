@@ -124,6 +124,10 @@
                        if (strongSelf == nil || strongSelf->_cancelled || strongSelf->_finished) {
                          return;
                        }
+                       // A late reply from a session that was replaced (language switched).
+                       if (strongSelf->_request != request) {
+                         return;
+                       }
                        if (result != nil) {
                          strongSelf->_lastText = result.bestTranscription.formattedString;
                          if (result.isFinal) {

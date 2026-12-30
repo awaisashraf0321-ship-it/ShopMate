@@ -9,12 +9,16 @@ import styles from '../../screens/SelfExpenseTab/style';
 import ConfirmModal from '../../components/ConfirmModal';
 import DropdownStylishBtn from '../../components/DropdownStylishBtn';
 import SearchBar from '../../components/SearchBar';
+import WaitingEntries from '../../components/WaitingEntries';
 import PaymentSummaryCard from '../../components/PaymentSummaryCard';
 import Filter from '../../components/Filter';
 import FilterModal from '../../components/FilterModal';
 import { EmptyState } from '../../ui';
 import { theme, categoryStyle } from '../../theme';
-import { t } from '../../i18n';
+import { categoryLabel, t } from '../../i18n';
+
+const isWaitingHere = item =>
+  item.kind === 'expense' && item.body.expenseType === 1;
 
 const Design = ({
   navigation,
@@ -30,6 +34,7 @@ const Design = ({
   SetDeleteModal3,
   handleDelete,
   groupedPayments,
+  onScroll,
   search,
   setSearch,
   activeTab,
@@ -44,7 +49,6 @@ const Design = ({
   setPaymentMethodId,
   scrollRef,
 }) => {
-  console.log('myExpenses:', myExpenses);
   const getCategoryStyle = categoryStyle;
   const filtering = [
     { id: 'All', label: t('period.all'), PaymentMethodId: 0 },
@@ -84,6 +88,8 @@ const Design = ({
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -111,6 +117,7 @@ const Design = ({
           setSelectedPeriod={setSelectedPeriod}
           periodOptions={periodOptions}
         />
+        <WaitingEntries show={isWaitingHere} />
         <SearchBar
           search={search}
           setSearch={setSearch}
@@ -152,7 +159,7 @@ const Design = ({
                     {itemIndex > 0 && <View style={styles.rowDivider} />}
 
                     <PaymentCard
-                      sentTo={item.ExpenseCategory}
+                      sentTo={categoryLabel(item.ExpenseCategory)}
                       receiptDate={item.ExpenseDate}
                       amount={item.Amount}
                       formatAmount={formatAmount}

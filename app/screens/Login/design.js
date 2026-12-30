@@ -28,11 +28,22 @@ import {
   PinDots,
   TextField,
 } from '../../ui';
-import { formatPhone, PIN_LENGTH } from '../../helpers/phoneAccount';
+import {
+  formatPhone,
+  isValidPhone,
+  normalizePhone,
+  PIN_LENGTH,
+} from '../../helpers/phoneAccount';
 import { t } from '../../i18n';
 
 const passwordSchema = Yup.object({
-  username: Yup.string().required(() => t('login.usernameRequired')),
+  username: Yup.string()
+    .required(() => t('login.usernameRequired'))
+    .test(
+      'phone',
+      () => t('profile.phoneInvalid'),
+      value => isValidPhone(normalizePhone(value)),
+    ),
   password: Yup.string().required(() => t('login.passwordRequired')),
 });
 
@@ -180,8 +191,9 @@ const PasswordLogin = ({
           <TextField
             inset={false}
             label={t('login.username')}
-            icon="person-outline"
-            placeholder={t('login.username')}
+            icon="phone-iphone"
+            placeholder="03XXXXXXXXX"
+            keyboardType="phone-pad"
             value={values.username}
             onChangeText={handleChange('username')}
             onBlur={handleBlur('username')}

@@ -25,6 +25,7 @@ import { theme } from '../../theme';
 import ContactPicker from '../../components/ContactPicker';
 import { Button } from '../../ui';
 import { t } from '../../i18n';
+import { useModule } from '../../components/ModuleContext';
 
 const validationSchema = Yup.object().shape({
   customerName: Yup.string()
@@ -93,6 +94,7 @@ const CustomerScreen = ({
   onFocus,
   setOnFocus,
 }) => {
+  const personal = useModule().selectedModule === 'Self Expense';
   const [addressExpanded, setAddressExpanded] = useState(true);
   // WhatsApp, email and address are optional: hidden until asked for.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -123,7 +125,7 @@ const CustomerScreen = ({
         showBack={true}
         Margin={true}
         showPlus={false}
-        title={t('customer.new')}
+        title={personal ? t('people.new') : t('customer.new')}
         subTitle={t('customer.newSubtitle')}
         back={() => navigation.goBack()}
       />
@@ -190,7 +192,7 @@ const CustomerScreen = ({
                 {/* Full name */}
                 <View style={customerStyles.fieldContainer}>
                   <Text style={customerStyles.fieldLabel}>
-                    {t('customer.name')}
+                    {personal ? t('people.name') : t('customer.name')}
                   </Text>
 
                   <TextInput

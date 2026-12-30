@@ -1,6 +1,7 @@
 import { API_END_POINTS } from './apiEndPoints';
 import { apiFetch } from './ApiClient';
-export const profileImage = async (UserId, data) => {
+/** Updates name, email, phone, photo and monthly salary. */
+export const updateProfile = async (UserId, data) => {
   const response = await apiFetch(
     `${API_END_POINTS.GET_ADMIN_UPDATE.replace('{userId}', UserId)}`,
     {

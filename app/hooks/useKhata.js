@@ -1,8 +1,11 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { GetOutgoingPayments } from '../api/OutgoingPaymentsApi';
 import { GetIngoingPayments, GetLookups } from '../api/IngoingPayments';
 import { getCustomerById } from '../api/CustomerApi';
 import { queryKeys } from './queries';
+import { useWaiting } from './useOutbox';
+import { withWaiting } from '../helpers/khata';
 
 // Big enough to hold every payment of a small shop in one request. If a
 // shop ever has more, the balances will be short: the real fix then is a
@@ -35,10 +38,19 @@ export const useKhataData = () => {
         await GetIngoingPayments(ALL.paymentMode, ALL.page, ALL.pageSize),
       ),
   });
+  const waiting = useWaiting();
+  const gaveAll = useMemo(
+    () => withWaiting(gave.data, waiting, 'gave'),
+    [gave.data, waiting],
+  );
+  const gotAll = useMemo(
+    () => withWaiting(got.data, waiting, 'got'),
+    [got.data, waiting],
+  );
   return {
     customers: customers.data ?? [],
-    gave: gave.data ?? [],
-    got: got.data ?? [],
+    gave: gaveAll,
+    got: gotAll,
     loading: customers.isLoading || gave.isLoading || got.isLoading,
     error: customers.error || gave.error || got.error,
     refetch: () =>

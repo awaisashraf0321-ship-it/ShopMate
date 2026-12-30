@@ -90,3 +90,26 @@ const PERIOD_KEYS = {
 /** "This Week" -> "اس ہفتے" for display; unknown values pass through. */
 export const periodLabel = value =>
   PERIOD_KEYS[value] ? t(PERIOD_KEYS[value]) : value;
+
+// Expense category names come from the server in English. Show them in the
+// chosen language when we know them; unknown names pass through unchanged.
+const CATEGORY_KEYS = {
+  'Bill Expense': 'cat.billExpense',
+  'Education & Learning': 'cat.education',
+  'Entertainment & Leisure': 'cat.entertainment',
+  'Family & Personal Care': 'cat.family',
+  'Food & Groceries': 'cat.food',
+  'Health & Medical': 'cat.health',
+  'Home Expense': 'cat.home',
+  'Mobile & Internet': 'cat.mobile',
+  Other: 'cat.other',
+  'Saving & Investments': 'cat.saving',
+  'Shopping & Clothing': 'cat.shopping',
+  Transportation: 'cat.transport',
+  'Office Expense': 'cat.office',
+  'Other Expense': 'cat.otherExpense',
+};
+
+/** "Food & Groceries" -> "کھانا اور سودا" (English keeps the server name). */
+export const categoryLabel = name =>
+  current !== 'en' && CATEGORY_KEYS[name] ? t(CATEGORY_KEYS[name]) : name;

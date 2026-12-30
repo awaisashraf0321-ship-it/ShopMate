@@ -1,6 +1,6 @@
 import React from 'react';
 import TransactionDetail from './TransactionDetail';
-import { t } from '../i18n';
+import { categoryLabel, t } from '../i18n';
 
 /** Detail view for a Self / Business expense. */
 const ExpenseDetail = ({
@@ -11,6 +11,7 @@ const ExpenseDetail = ({
   formatDate,
   description,
   onPress,
+  onEdit,
   Expensetype,
   expenseCategory,
   selectedIcon,
@@ -21,7 +22,7 @@ const ExpenseDetail = ({
   return (
     <TransactionDetail
       icon="account-balance-wallet"
-      title={Expensetype || expenseCategory || 'Expense'}
+      title={Expensetype || categoryLabel(expenseCategory) || 'Expense'}
       amount={formatAmount ? formatAmount(amount) : String(amount ?? '0')}
       direction="out"
       date={formatDate ? formatDate(Date) : Date}
@@ -30,12 +31,13 @@ const ExpenseDetail = ({
         { label: t('expense.type'), value: Expensetype, icon: 'category' },
         {
           label: t('expense.category'),
-          value: expenseCategory,
+          value: categoryLabel(expenseCategory),
           icon: category?.icon || 'label',
         },
       ]}
       description={description}
       onDelete={onPress}
+      onEdit={onEdit}
     />
   );
 };

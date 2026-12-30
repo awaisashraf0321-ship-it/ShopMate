@@ -1,5 +1,7 @@
 import { API_END_POINTS } from './apiEndPoints';
 import { apiFetch } from './ApiClient';
+import { getAccount } from '../offline/outbox';
+import { withSavedCopy } from '../offline/savedCopy';
 export const IngoingPayments = async data => {
   const response = await apiFetch(API_END_POINTS.INCOMING_PAYMENTS, {
     method: 'POST',
@@ -36,12 +38,11 @@ export const GetByIdIngoingPayments = async id => {
   return response;
 };
 
-export const GetLookups = async () => {
-  const response = await apiFetch(API_END_POINTS.CUSTOMER_LOOKUPS, {
-    method: 'GET',
+export const GetLookups = async () =>
+  withSavedCopy(`customers:${await getAccount()}`, async () => {
+    const response = await apiFetch(API_END_POINTS.CUSTOMER_LOOKUPS, {
+      method: 'GET',
+    });
+    const data = await response.json();
+    return data.obj;
   });
-  const data = await response.json();
-  console.log('Lookups response', data);
-
-  return data.obj;
-};

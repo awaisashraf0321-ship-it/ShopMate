@@ -10,7 +10,7 @@ import { AppText, NumberPad, PinDots } from '../../ui';
 import { ChangePassword } from '../../api/AuthApi';
 import {
   PIN_LENGTH,
-  changePinFields,
+  changePinAttempts,
   formatPhone,
   isValidPhone,
   normalizePhone,
@@ -80,9 +80,11 @@ const ChangePinScreen = ({ navigation, route }) => {
     }
     setSaving(true);
     try {
-      const response = await ChangePassword(
-        changePinFields({ phone, currentPin, newPin }),
-      );
+      let response;
+      for (const body of changePinAttempts({ phone, currentPin, newPin })) {
+        response = await ChangePassword(body);
+        if (response.ok) break;
+      }
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         Toast.show({ type: 'success', text1: t('changePin.done') });

@@ -20,10 +20,13 @@ import PaymentCard from '../../components/PaymentCard';
 import ConfirmModal from '../../components/ConfirmModal';
 import DropdownStylishBtn from '../../components/DropdownStylishBtn';
 import SearchBar from '../../components/SearchBar';
+import WaitingEntries from '../../components/WaitingEntries';
 import Filter from '../../components/Filter';
 import FilterModal from '../../components/FilterModal';
 import { EmptyState } from '../../ui';
 import { t } from '../../i18n';
+
+const isWaitingHere = item => item.kind === 'got';
 
 const Design = ({
   navigation,
@@ -44,6 +47,7 @@ const Design = ({
   handleDelete,
   formatDate,
   groupedPayments,
+  onScroll,
   activeTab,
   setActiveTab,
   Ingoingdashboard,
@@ -93,6 +97,8 @@ const Design = ({
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         refreshControl={
@@ -113,6 +119,7 @@ const Design = ({
           selectedPeriod={selectedPeriod}
           setSelectedPeriod={setSelectedPeriod}
         />
+        <WaitingEntries show={isWaitingHere} />
         <View>
           <SearchBar
             search={search}

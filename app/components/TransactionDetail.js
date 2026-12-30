@@ -29,7 +29,7 @@ const Row = ({ label, value, icon }) => (
 /**
  * Shared layout for a single payment / expense:
  * summary card (title, signed amount, status, date · method), detail rows,
- * description, and a Delete button.
+ * description, and Edit (with `onEdit`) and Delete buttons.
  *
  * direction: 'out' (red "-") | 'in' (green "+")
  * rows: [{ label, value, icon? }]
@@ -44,6 +44,7 @@ const TransactionDetail = ({
   rows = [],
   description,
   onDelete,
+  onEdit,
 }) => {
   const incoming = direction === 'in';
   return (
@@ -103,12 +104,21 @@ const TransactionDetail = ({
         </AppText>
       </Card>
 
+      {onEdit ? (
+        <Button
+          title={t('common.edit')}
+          icon="edit"
+          variant="secondary"
+          onPress={onEdit}
+          style={styles.delete}
+        />
+      ) : null}
       <Button
         title={t('delete.button')}
         icon="delete-outline"
         variant="dangerOutline"
         onPress={onDelete}
-        style={styles.delete}
+        style={onEdit ? styles.belowEdit : styles.delete}
       />
     </View>
   );
@@ -171,6 +181,7 @@ const styles = StyleSheet.create({
   description: {
     marginTop: spacing.xxs,
   },
+  belowEdit: { marginTop: spacing.md },
   delete: {
     marginTop: spacing.xl,
   },

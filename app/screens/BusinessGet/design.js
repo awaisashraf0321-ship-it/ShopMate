@@ -9,12 +9,16 @@ import styles from '../../screens/BusinessGet/style';
 import ConfirmModal from '../../components/ConfirmModal';
 import DropdownStylishBtn from '../../components/DropdownStylishBtn';
 import SearchBar from '../../components/SearchBar';
+import WaitingEntries from '../../components/WaitingEntries';
 import PaymentSummaryCard from '../../components/PaymentSummaryCard';
 import FilterModal from '../../components/FilterModal';
 import Filter from '../../components/Filter';
 import { EmptyState } from '../../ui';
 import { theme, categoryStyle } from '../../theme';
-import { t } from '../../i18n';
+import { categoryLabel, t } from '../../i18n';
+
+const isWaitingHere = item =>
+  item.kind === 'expense' && item.body.expenseType === 2;
 
 const Design = ({
   navigation,
@@ -31,6 +35,7 @@ const Design = ({
   deleteModal3,
   SetDeleteModal3,
   groupedPayments,
+  onScroll,
   search,
   setSearch,
   Total,
@@ -84,6 +89,8 @@ const Design = ({
       />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -103,6 +110,7 @@ const Design = ({
           setVisible={setVisible}
           visible={visible}
         />
+        <WaitingEntries show={isWaitingHere} />
         <SearchBar
           search={search}
           setSearch={setSearch}
@@ -143,7 +151,7 @@ const Design = ({
                   <View key={item.Id}>
                     {itemIndex > 0 && <View style={styles.rowDivider} />}
                     <PaymentCard
-                      sentTo={item.ExpenseCategory}
+                      sentTo={categoryLabel(item.ExpenseCategory)}
                       receiptDate={item.ExpenseDate}
                       amount={item.Amount}
                       formatAmount={formatAmount}
