@@ -131,7 +131,7 @@ export default QuickActions;
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: spacing.xl,
+    marginTop: spacing.sm,
     marginHorizontal: spacing.lg,
   },
   title: {

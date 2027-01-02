@@ -764,6 +764,16 @@ export const STRINGS = {
     'چند ٹیپ میں خرچ لکھیں، یا بس بول دیں۔',
     'Chand tap mein kharch likhein, ya bas bol dein.',
   ],
+  'onboarding.reportTitle': [
+    'Know where your money goes',
+    'جانیں آپ کا پیسہ کہاں خرچ ہوتا ہے',
+    'Jaanain aap ka paisa kahan kharch hota hai',
+  ],
+  'onboarding.reportText': [
+    'See your income, expenses, and remaining balance in one place.',
+    'اپنی آمدنی، اخراجات اور باقی رقم ایک ہی جگہ دیکھیں۔',
+    'Apni aamdani, akhrajaat aur baqi raqam aik hi jagah dekhein.',
+  ],
   'onboarding.start': ['Get started', 'شروع کریں', 'Shuru karein'],
   'onboarding.skip': ['Skip', 'چھوڑیں', 'Chhorein'],
   // ---- Remaining screens (expenses, budget, profile, voice…)

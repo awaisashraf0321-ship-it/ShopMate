@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '../theme';
+import { spacing, useTheme } from '../theme';
 import { AppText, Button, Card, TextField } from '../ui';
 import { t } from '../i18n';
 import { cleanAmount } from '../helpers/salary';
@@ -28,7 +28,7 @@ export default function IncomeCard({ income, onSave, saving }) {
 
   if (!open) {
     return (
-      <Card padding="lg" style={[styles.row, { gap: spacing.md }]}>
+      <Card key="income-summary" padding="lg" style={styles.incomeCard}>
         <Icon
           name="account-balance-wallet"
           size={sizes.icon.lg}
@@ -52,7 +52,11 @@ export default function IncomeCard({ income, onSave, saving }) {
   }
 
   return (
-    <Card padding="lg" style={{ borderWidth: 2, borderColor: colors.primary }}>
+    <Card
+      key="income-form"
+      padding="lg"
+      style={{ borderWidth: 2, borderColor: colors.primary }}
+    >
       <View style={[styles.row, { gap: spacing.md, marginBottom: spacing.sm }]}>
         <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
           <Icon
@@ -108,5 +112,11 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  incomeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 85,
+    gap: spacing.md,
   },
 });

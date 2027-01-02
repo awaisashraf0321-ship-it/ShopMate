@@ -10,9 +10,14 @@ export const IngoingPayments = async data => {
   return response;
 };
 
-export const GetIngoingPayments = async (PaymentMode, Page, PageSize) => {
+export const GetIngoingPayments = async (
+  PaymentMode,
+  ModuleId,
+  Page,
+  PageSize,
+) => {
   const response = await apiFetch(
-    `${API_END_POINTS.GET_INGOING_PAYMENTS}?PaymentMode=${PaymentMode}&Page=${Page}&Pagesize=${PageSize}`,
+    `${API_END_POINTS.GET_INGOING_PAYMENTS}?PaymentMode=${PaymentMode}&ModuleId=${ModuleId}&Page=${Page}&Pagesize=${PageSize}`,
     {
       method: 'GET',
     },

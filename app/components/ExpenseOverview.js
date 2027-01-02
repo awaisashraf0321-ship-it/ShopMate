@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { theme } from '../theme';
 import { AppText, Card, SegmentedControl } from '../ui';
 import { t } from '../i18n';
+import sizeHelper from '../helpers/sizeHelper';
 
 const { colors, spacing, radius } = theme;
 const CHART_HEIGHT = 120;
@@ -94,6 +95,7 @@ const ExpenseOverview = ({
                   style={[
                     styles.bucketLabel,
                     labelEvery > 1 && styles.bucketLabelWide,
+                    Period === 'Today' && styles.amText,
                   ]}
                 >
                   {index % labelEvery === 0 ? bucket.BucketLabel : ' '}
@@ -164,5 +166,8 @@ const styles = StyleSheet.create({
   bucketLabelWide: {
     width: 48,
     textAlign: 'center',
+  },
+  amText: {
+    marginLeft: sizeHelper.calHp(50),
   },
 });

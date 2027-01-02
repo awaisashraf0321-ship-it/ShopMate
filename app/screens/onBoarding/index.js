@@ -10,13 +10,19 @@ const getSlides = () => [
     key: 1,
     title: t('onboarding.khataTitle'),
     text: t('onboarding.khataText'),
-    img: require('../../assets/image/first (2).jpeg'),
+    img: require('../../assets/image/FirstImage.jpeg'),
   },
   {
     key: 2,
     title: t('onboarding.spendTitle'),
     text: t('onboarding.spendText'),
-    img: require('../../assets/image/page2 (2).jpeg'),
+    img: require('../../assets/image/SecondImage.jpeg'),
+  },
+  {
+    key: 3,
+    title: t('onboarding.reportTitle'),
+    text: t('onboarding.reportText'),
+    img: require('../../assets/image/ThirdImage.jpeg'),
   },
 ];
 

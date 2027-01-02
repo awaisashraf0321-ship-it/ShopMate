@@ -82,8 +82,9 @@ const Design = ({
         />
         <View style={styles.quickActionsWrapper}>
           <WaitingEntries />
-          <QuickActions navigation={navigation} />
         </View>
+
+        <QuickActions navigation={navigation} />
         <View style={styles.expense}>
           <ExpenseOverview
             selectedTab={selectedTab}

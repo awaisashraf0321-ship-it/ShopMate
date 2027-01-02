@@ -54,7 +54,6 @@ const Design = ({
     { id: 'All', label: t('period.all'), PaymentMethodId: 0 },
     { id: 'Cash', label: t('money.cash'), PaymentMethodId: 1 },
     { id: 'Bank Transfer', label: t('money.bank'), PaymentMethodId: 2 },
-    { id: 'Credit Card', label: t('money.card'), PaymentMethodId: 3 },
   ];
   const periodOptions = [
     { id: 1, title: 'Today', icon: 'today' },

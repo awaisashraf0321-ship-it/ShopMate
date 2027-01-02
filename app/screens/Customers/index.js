@@ -150,31 +150,33 @@ const CustomersScreen = ({ navigation }) => {
         back={() => navigation.goBack()}
       />
 
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={shown}
-          keyExtractor={row => String(row.id)}
-          ListHeaderComponent={header}
-          renderItem={({ item }) => (
-            <CustomerRow
-              row={item}
-              onPress={() =>
-                navigation.navigate('CustomerDetail', {
-                  customerId: item.id,
-                  name: item.name,
-                })
-              }
+      <FlatList
+        data={shown}
+        keyExtractor={row => String(row.id)}
+        ListHeaderComponent={header}
+        renderItem={({ item }) => (
+          <CustomerRow
+            row={item}
+            onPress={() =>
+              navigation.navigate('CustomerDetail', {
+                customerId: item.id,
+                name: item.name,
+              })
+            }
+          />
+        )}
+        ItemSeparatorComponent={Separator}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator
+              size="large"
+              color={colors.primary}
+              style={{ marginTop: 30 }}
             />
-          )}
-          ItemSeparatorComponent={Separator}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          ListEmptyComponent={
+          ) : (
             <AppText
               variant="body"
               color="textSecondary"
@@ -189,11 +191,10 @@ const CustomersScreen = ({ navigation }) => {
                 ? t('people.none')
                 : t('customers.none')}
             </AppText>
-          }
-          contentContainerStyle={{ paddingBottom: spacing.xxxl * 2 }}
-        />
-      )}
-
+          )
+        }
+        contentContainerStyle={{ paddingBottom: spacing.xxxl * 2 }}
+      />
       <View
         style={[
           styles.footer,

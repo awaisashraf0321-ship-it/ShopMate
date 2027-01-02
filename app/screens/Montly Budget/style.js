@@ -1,16 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 import React from 'react';
 import sizeHelper from '../../helpers/sizeHelper';
-import { theme } from '../../theme';
+import { spacing, theme } from '../../theme';
 
 const styles = StyleSheet.create({
   top: {
     backgroundColor: theme.colors.background,
   },
 
-  main: {
-    marginTop: sizeHelper.calHp(20),
-  },
+  main: {},
 
   card: {
     marginHorizontal: theme.spacing.lg,
@@ -89,13 +87,15 @@ const styles = StyleSheet.create({
   },
 
   expensesCon: {
-    marginHorizontal: sizeHelper.calWp(40),
-    marginTop: sizeHelper.calHp(-10),
+    marginHorizontal: sizeHelper.calWp(60),
+    marginTop: sizeHelper.calHp(40),
   },
 
   expenseText: {
     fontFamily: theme.fontFamily.extraBold,
     fontWeight: 'bold',
+    marginBottom: sizeHelper.calHp(20),
+
     fontSize: sizeHelper.calHp(35),
     color: theme.colors.textPrimary,
   },

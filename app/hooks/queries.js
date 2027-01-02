@@ -213,15 +213,21 @@ export const useExpenseById = id =>
 // Outgoing / incoming payments
 // ---------------------------------------------------------------------------
 
-export const useOutgoingPayments = ({ paymentMode, page, pageSize }) =>
+export const useOutgoingPayments = ({
+  paymentMode,
+  ModuleId,
+  page,
+  pageSize,
+}) =>
   useQuery({
-    queryKey: queryKeys.outgoing({ paymentMode, page, pageSize }),
+    queryKey: queryKeys.outgoing({ paymentMode, ModuleId, page, pageSize }),
     queryFn: () =>
       readRows(
-        (...args) => GetOutgoingPayments(paymentMode, ...args),
+        (...args) => GetOutgoingPayments(paymentMode ?? 0, ModuleId, ...args),
         page,
         pageSize,
       ),
+    enabled: ModuleId !== null,
   });
 
 export const useOutgoingPaymentById = id =>
@@ -234,7 +240,12 @@ export const useOutgoingPaymentById = id =>
     enabled: id != null,
   });
 
-export const useIncomingPayments = ({ paymentMode, page, pageSize }) =>
+export const useIncomingPayments = ({
+  paymentMode,
+  // ModuleId,
+  page,
+  pageSize,
+}) =>
   useQuery({
     queryKey: queryKeys.incoming({ paymentMode, page, pageSize }),
     queryFn: () =>
@@ -243,6 +254,7 @@ export const useIncomingPayments = ({ paymentMode, page, pageSize }) =>
         page,
         pageSize,
       ),
+    // enabled: ModuleId !== null,
   });
 
 export const useIncomingPaymentById = id =>

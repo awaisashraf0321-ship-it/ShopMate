@@ -47,6 +47,19 @@ const Design = ({
   imageVersion,
   setImageVersion,
 }) => {
+  console.log('profile Record get', profileRecordGet);
+  React.useEffect(() => {
+    if (!profileRecordGet?.ImageUrl) return;
+
+    const url = `https://api.app.shopmate.squarecod.com${profileRecordGet.ImageUrl}?v=${imageVersion}`;
+    console.log('TOKEN HAI?', !!accessToken);
+
+    fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then(r =>
+        console.log('IMG STATUS:', r.status, r.headers.get('content-type')),
+      )
+      .catch(e => console.log('IMG FETCH ERROR:', e.message));
+  }, [profileRecordGet?.ImageUrl, accessToken, imageVersion]);
   return (
     <View style={styles.container}>
       <DropdownStylishBtn
@@ -88,12 +101,17 @@ const Design = ({
                   {profileRecordGet?.ImageUrl ? (
                     <Image
                       style={styles.profileImage}
+                      resizeMode="cover"
                       source={{
                         uri: `https://api.app.shopmate.squarecod.com${profileRecordGet?.ImageUrl}?v=${imageVersion}`,
                         headers: {
                           Authorization: `Bearer ${accessToken}`,
                         },
                       }}
+                      onLoad={() => console.log('IMAGE SUCCESSFULLY LOADED')}
+                      onError={error =>
+                        console.log('IMAGE ERROR:', error.nativeEvent)
+                      }
                     />
                   ) : (
                     <View style={styles.avatarFallback}>

@@ -47,7 +47,7 @@ export default function PlanVsActual({ result, income }) {
   const overIncome = Number(income) > 0 && planned > Number(income);
 
   return (
-    <Card padding="lg">
+    <Card style={{ marginHorizontal: spacing.lg }} padding="lg">
       <AppText variant="title">{t('budget.vsTitle')}</AppText>
 
       {rows.length === 0 ? (

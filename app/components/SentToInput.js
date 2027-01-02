@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   tickBorder: {
     height: sizeHelper.calHp(70),
     marginRight: sizeHelper.calWp(26),
-    width: sizeHelper.calWp(70),
+    width: sizeHelper.calHp(70),
     backgroundColor: theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',

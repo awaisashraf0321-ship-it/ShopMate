@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { theme } from '../theme';
 import { AppText, Card } from '../ui';
 import { t } from '../i18n';
+import sizeHelper from '../helpers/sizeHelper';
 
 const { colors, spacing, radius, sizes } = theme;
 
@@ -105,6 +106,7 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.lg,
+    marginTop: sizeHelper.calHp(60),
   },
   grid: {
     flexDirection: 'row',

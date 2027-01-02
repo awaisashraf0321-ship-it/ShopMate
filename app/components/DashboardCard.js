@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { theme } from '../theme';
 import { AppText, Card, formatMoney } from '../ui';
 import { t } from '../i18n';
+import sizeHelper from '../helpers/sizeHelper';
 
 const { colors, spacing, radius, sizes } = theme;
 
@@ -153,6 +154,7 @@ const styles = StyleSheet.create({
   },
   range: {
     flex: 1,
+    marginHorizontal: sizeHelper.calHp(1),
   },
   step: {
     width: 40,

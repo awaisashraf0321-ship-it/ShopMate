@@ -27,8 +27,11 @@ const IngoingTab = ({ navigation }) => {
   const [visible, setVisible] = useState(false);
 
   const { selectedModule } = useModule();
+  const ModuleId = moduleIdFor(selectedModule);
+
   const listParams = {
     paymentMode: PaymentMode,
+    ModuleId: ModuleId,
   };
 
   const {

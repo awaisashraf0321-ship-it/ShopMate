@@ -24,13 +24,13 @@ const styles = StyleSheet.create({
   refresh: {
     marginTop: sizeHelper.calHp(40),
   },
-
   scrollView: {
     flex: 1,
   },
 
   quickActionsWrapper: {
-    marginTop: sizeHelper.calHp(-10),
+    marginHorizontal: sizeHelper.calHp(40),
+    marginTop: sizeHelper.calHp(20),
   },
 
   scrollContent: {

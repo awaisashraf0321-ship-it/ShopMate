@@ -202,9 +202,11 @@ const PasswordLogin = ({
           <TextField
             inset={false}
             password
-            label={t('login.password')}
+            keyboardType="number-pad"
+            maxLength={4}
+            label="PIN"
             icon="lock-outline"
-            placeholder={t('login.password')}
+            placeholder="Enter PIN"
             value={values.password}
             onChangeText={handleChange('password')}
             onBlur={handleBlur('password')}

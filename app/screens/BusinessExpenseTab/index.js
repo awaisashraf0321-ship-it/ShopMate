@@ -27,8 +27,10 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
   const [visible, setVisible] = useState(false);
 
   const { selectedModule } = useModule();
+  const ModuleId = moduleIdFor(selectedModule);
   const listParams = {
     paymentMode: PaymentMode,
+    ModuleId: ModuleId,
   };
 
   const {
@@ -36,6 +38,7 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
     isLoading: paymentsLoading,
     refetch: refetchPayments,
   } = useOutgoingPayments(listParams);
+
   const {
     data: dashboardData,
     isLoading: dashboardLoading,
@@ -46,7 +49,6 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
   );
   useRefreshOnFocus(refetchPayments);
   useRefreshOnFocus(refetchDashboard);
-
   const refetchAll = useCallback(
     () => Promise.all([refetchPayments(), refetchDashboard()]),
     [refetchPayments, refetchDashboard],
@@ -54,6 +56,7 @@ const OutgoingPaymentsScreen = ({ navigation }) => {
   const { refreshing, onRefresh } = usePullToRefresh(refetchAll);
 
   const payment = paymentData ?? [];
+  console.log('Payment', payment);
   const outgoingdashboard = dashboardData ?? [];
   const methods = outgoingdashboard?.Methods;
   const loading = paymentsLoading || dashboardLoading;

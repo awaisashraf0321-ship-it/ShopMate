@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { theme } from '../theme';
 import { AppText, Card } from '../ui';
 import { periodLabel, t } from '../i18n';
+import sizeHelper from '../helpers/sizeHelper';
 
 const { colors, spacing, radius, sizes } = theme;
 const methodColor = id => colors.paymentMethod[id] ?? colors.onPrimaryMuted;
@@ -42,9 +43,13 @@ const PaymentSummaryCard = ({
       ? item?.Amount
       : item?.IncomingAmount;
 
-  const sorted = [...(methods ?? [])].sort(
-    (a, b) => a.PaymentMethodId - b.PaymentMethodId,
-  );
+  const sorted = [...(methods ?? [])]
+    .filter(item =>
+      paymentType === 'Business' || paymentType === 'Self'
+        ? item.PaymentMethodName !== 'Credit Card'
+        : true,
+    )
+    .sort((a, b) => a.PaymentMethodId - b.PaymentMethodId);
 
   return (
     <Card tone="primary" padding="xl" style={styles.card}>
@@ -123,7 +128,12 @@ const PaymentSummaryCard = ({
                 {item.PaymentMethodName}
               </AppText>
             </View>
-            <AppText variant="bodyStrong" color="onPrimary" numberOfLines={1}>
+            <AppText
+              style={styles.amountText}
+              variant="bodyStrong"
+              color="onPrimary"
+              numberOfLines={1}
+            >
               Rs {formatAmount(amountOf(item) ?? 0)}
             </AppText>
           </View>
@@ -180,8 +190,8 @@ const styles = StyleSheet.create({
   },
   methods: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
+    justifyContent: 'space-around',
+    gap: spacing.lg,
   },
   method: {
     flex: 1,
@@ -191,11 +201,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
+    marginRight: sizeHelper.calHp(20),
     marginBottom: spacing.xxs,
   },
   dot: {
     width: 8,
     height: 8,
     borderRadius: radius.pill,
+  },
+  amountText: {
+    marginLeft: sizeHelper.calHp(32),
   },
 });

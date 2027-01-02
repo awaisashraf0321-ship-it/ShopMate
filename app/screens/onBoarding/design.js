@@ -60,7 +60,11 @@ const Design = ({ SLIDES, onDone }) => {
   const renderDoneButton = () => {
     return (
       <View style={styles.doneButton}>
-        <AppText variant="bodyStrong" color="onPrimary">
+        <AppText
+          variant="bodyStrong"
+          style={styles.startedText}
+          color="onPrimary"
+        >
           {t('onboarding.start')}
         </AppText>
         <Icon
@@ -91,6 +95,7 @@ const Design = ({ SLIDES, onDone }) => {
             renderItem={renderItem}
             showSkipButton
             showPrevButton
+            bottomButton={false}
             renderNextButton={renderNextButton}
             renderPrevButton={renderPrevButton}
             renderSkipButton={renderSkipButton}
